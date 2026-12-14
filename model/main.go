@@ -337,6 +337,7 @@ func migrateDB() error {
 	err := DB.AutoMigrate(
 		&Channel{},
 		&Token{},
+		&TokenCallSlot{},
 		&User{},
 		&UserLoginIpLog{},
 		&UserRiskAlert{},
@@ -374,6 +375,9 @@ func migrateDB() error {
 		&AuthzRole{},
 	)
 	if err != nil {
+		return err
+	}
+	if err := migrateLegacyTokenCallLimits(DB); err != nil {
 		return err
 	}
 	if err := InitializeUserAuthVersions(); err != nil {

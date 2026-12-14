@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/i18n"
 	"github.com/QuantumNous/new-api/model"
 	"github.com/QuantumNous/new-api/service"
 	"github.com/gin-gonic/gin"
@@ -254,6 +255,42 @@ func TestTryUserAuthCredentialClassification(t *testing.T) {
 	router.ServeHTTP(databaseFailureResponse, databaseFailureRequest)
 	assert.Equal(t, http.StatusInternalServerError, databaseFailureResponse.Code)
 	assert.Contains(t, databaseFailureResponse.Body.String(), "AUTH_INTERNAL_ERROR")
+}
+
+func TestTokenAuthRejectsKeysOfDeletedUser(t *testing.T) {
+	setupDashboardAuthMiddlewareTest(t)
+	require.NoError(t, model.DB.AutoMigrate(&model.Token{}))
+	t.Setenv("LOG_SQL_DSN", "")
+	previousLogType := common.LogDatabaseType()
+	t.Cleanup(func() { common.SetLogDatabaseType(previousLogType) })
+	require.NoError(t, model.InitLogDB())
+	require.NoError(t, i18n.Init())
+	user := createMiddlewarePATUser(t, "deleted-key-owner", "owner-pat")
+	const key = "deletedownerkey0123456789abcdefghijklmnopqrstuvwx"
+	require.NoError(t, model.DB.Create(&model.Token{
+		UserId: user.Id, Key: key, Name: "owner key", Status: common.TokenStatusEnabled,
+		ExpiredTime: -1, UnlimitedQuota: true,
+	}).Error)
+
+	router := gin.New()
+	router.GET("/v1/chat/completions", TokenAuth(), func(c *gin.Context) { c.Status(http.StatusOK) })
+	router.GET("/api/usage/token", TokenAuthReadOnly(), func(c *gin.Context) { c.Status(http.StatusOK) })
+	checkStatus := func(want int) {
+		t.Helper()
+		for _, path := range []string{"/v1/chat/completions", "/api/usage/token"} {
+			req := httptest.NewRequest(http.MethodGet, path, nil)
+			req.Header.Set("Authorization", "Bearer sk-"+key)
+			response := httptest.NewRecorder()
+			router.ServeHTTP(response, req)
+			assert.Equal(t, want, response.Code, "%s: %s", path, response.Body.String())
+		}
+	}
+
+	checkStatus(http.StatusOK)
+	require.NoError(t, model.DeleteUserById(user.Id))
+	checkStatus(http.StatusUnauthorized)
+	require.NoError(t, model.DB.Migrator().DropTable(&model.User{}))
+	checkStatus(http.StatusInternalServerError)
 }
 
 func TestAPIKeyFromWebSocketSubprotocol(t *testing.T) {

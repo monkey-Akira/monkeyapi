@@ -18,7 +18,7 @@ For commercial licensing, please contact support@quantumnous.com
 */
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Ban, Check, Eye, RefreshCw, ShieldAlert } from 'lucide-react'
+import { Ban, Check, ChevronRight, Eye, RefreshCw, ShieldAlert } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 import { formatQuota, formatTimestamp } from '@/lib/format'
@@ -238,18 +238,20 @@ export function UserRiskAlerts() {
     ).length ?? 0
 
   return (
-    <div className='border-border bg-background rounded-lg border'>
-      <div className='flex flex-col gap-3 border-b p-3 sm:flex-row sm:items-center sm:justify-between'>
-        <div className='flex items-center gap-2'>
-          <ShieldAlert className='text-destructive size-4' />
-          <div>
-            <div className='text-sm font-medium'>{t('Risk Alerts')}</div>
-            <div className='text-muted-foreground text-xs'>
-              {t('Same register or login IP across multiple accounts')}
-            </div>
-          </div>
-          <Badge variant='outline'>{total}</Badge>
-        </div>
+    <details className='group/risk border-border bg-background rounded-lg border'>
+      <summary className='flex cursor-pointer list-none items-center gap-2 rounded-lg p-3 focus-visible:outline-ring [&::-webkit-details-marker]:hidden'>
+        <ShieldAlert aria-hidden='true' className='text-destructive size-4' />
+        <span className='text-sm font-medium'>{t('Risk Alerts')}</span>
+        <Badge variant='outline'>{total}</Badge>
+        <ChevronRight
+          aria-hidden='true'
+          className='text-muted-foreground ml-auto size-4 group-open/risk:rotate-90'
+        />
+      </summary>
+      <div className='flex flex-col gap-2 border-y p-3 sm:flex-row sm:items-center sm:justify-between'>
+        <span className='text-muted-foreground text-xs'>
+          {t('Same register or login IP across multiple accounts')}
+        </span>
         <div className='flex flex-wrap items-center gap-2'>
           <label className='border-border bg-muted/30 flex h-7 items-center gap-2 rounded-md border px-2 text-xs'>
             <Switch
@@ -566,6 +568,6 @@ export function UserRiskAlerts() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </details>
   )
 }
