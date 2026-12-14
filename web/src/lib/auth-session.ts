@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import type { QueryClient } from '@tanstack/react-query'
+import { browserDeviceHeaders } from '@/lib/browser-device'
 import axios from 'axios'
 import { t } from 'i18next'
 
@@ -147,6 +148,8 @@ function isAuthTokenRotation(value: unknown): value is AuthTokenRotation {
   )
 }
 
+let expiryTimer: ReturnType<typeof setTimeout> | undefined
+
 export function applyAuthBundle(
   bundle: AuthBundle,
   synchronizeTabs = true
@@ -154,6 +157,13 @@ export function applyAuthBundle(
   const previousSID = useAuthStore.getState().auth.session?.sid
   authEpoch += 1
   useAuthStore.getState().auth.setBundle(bundle)
+  clearTimeout(expiryTimer)
+  expiryTimer = setTimeout(() => {
+    if (useAuthStore.getState().auth.session?.sid === bundle.session.sid) {
+      clearAuthentication()
+      window.location.replace('/sign-in')
+    }
+  }, Math.max(0, bundle.session.expires_at * 1000 - Date.now()))
   if (synchronizeTabs && previousSID !== bundle.session.sid) {
     publishAuthSessionEvent('authenticated', bundle.session.sid)
   }
@@ -190,6 +200,7 @@ export function clearAuthentication(
 ): void {
   const sid = useAuthStore.getState().auth.session?.sid
   authEpoch += 1
+  clearTimeout(expiryTimer)
   useAuthStore.getState().auth.reset(bootstrapState)
   if (synchronizeTabs && sid) {
     publishAuthSessionEvent('signed_out', sid)
@@ -281,7 +292,10 @@ async function requestRefresh(
       '/api/user/auth/refresh',
       undefined,
       {
-        headers: expectedSID ? { 'X-Auth-Session': expectedSID } : undefined,
+        headers: {
+          ...(await browserDeviceHeaders('POST', '/api/user/auth/refresh')),
+          ...(expectedSID ? { 'X-Auth-Session': expectedSID } : {}),
+        },
       }
     )
     return { status: response.status, data: response.data }

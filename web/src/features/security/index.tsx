@@ -35,6 +35,8 @@ import { useProfile } from '@/features/profile/hooks/use-profile'
 import { AccessTokenCard } from './components/access-token-card'
 import { AccountActionCard } from './components/account-action-card'
 import { AccountBindings } from './components/account-bindings'
+import { BrowserDevices } from './components/browser-devices'
+import { SessionDuration } from './components/session-duration'
 import { LoginSessionsCard } from './components/login-sessions-card'
 import { PasskeyCard } from './components/passkey-card'
 import { PrivacyCard } from './components/privacy-card'
@@ -104,6 +106,8 @@ export function Security() {
             <h3 id='security-access' className='text-sm font-semibold'>
               {t('Sessions & Access')}
             </h3>
+            <SessionDuration />
+            <BrowserDevices />
             <LoginSessionsCard />
             <AccessTokenCard />
           </section>

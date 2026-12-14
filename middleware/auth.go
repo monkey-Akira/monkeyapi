@@ -165,7 +165,7 @@ func classifyDashboardCredential(c *gin.Context) (*model.UserBase, service.AuthI
 		if err != nil {
 			return nil, service.AuthIdentity{}, dashboardCredentialInternal, err
 		}
-		_, user, err := service.ValidateLoginSession(identity)
+		_, user, err := service.ValidateLoginSession(identity, c.Request)
 		if err != nil {
 			return nil, service.AuthIdentity{}, dashboardCredentialInternal, err
 		}
@@ -267,7 +267,7 @@ func TokenOrUserAuth() func(c *gin.Context) {
 				writeDashboardAuthError(c, err)
 				return
 			}
-			_, user, err := service.ValidateLoginSession(identity)
+			_, user, err := service.ValidateLoginSession(identity, c.Request)
 			if err != nil {
 				writeDashboardAuthError(c, err)
 				return

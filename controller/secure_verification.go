@@ -36,6 +36,14 @@ func GetVerificationMethods(c *gin.Context) {
 // writeSecurityOperationError only exposes known, fixed business messages.
 // Unexpected errors retain their cause for the existing server-side auth logger.
 func writeSecurityOperationError(c *gin.Context, err error) {
+	if errors.Is(err, service.ErrBrowserProof) {
+		common.ApiErrorMsg(c, "设备验证失败，请使用 HTTPS 并允许浏览器存储后重试")
+		return
+	}
+	if errors.Is(err, service.ErrBrowserPassword) {
+		common.ApiErrorMsg(c, err.Error())
+		return
+	}
 	status := http.StatusOK
 	var code, message string
 	var protocolError *protocol.Error

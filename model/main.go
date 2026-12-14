@@ -342,6 +342,8 @@ func migrateDB() error {
 		&UserLoginIpLog{},
 		&UserRiskAlert{},
 		&UserSession{},
+		&BrowserSession{}, &BrowserDevice{}, &BrowserProofNonce{},
+		&BrowserSecurityMail{}, &BrowserLoginLocation{},
 		&AuthFlow{},
 		&ExternalIdentityClaim{},
 		&PasskeyCredential{},

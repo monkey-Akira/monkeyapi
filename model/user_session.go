@@ -130,9 +130,16 @@ func userSessionCacheDeadline() time.Time {
 	return time.Now().Add(time.Duration(userCacheTTLSeconds()) * time.Second)
 }
 
-func CreateUserSession(session *UserSession) error {
+func CreateUserSession(session *UserSession, prepare ...func(*gorm.DB) error) error {
 	cacheDeadline := userSessionCacheDeadline()
-	if err := createUserSessionWithTx(DB, session); err != nil {
+	if err := DB.Transaction(func(tx *gorm.DB) error {
+		for _, action := range prepare {
+			if err := action(tx); err != nil {
+				return err
+			}
+		}
+		return createUserSessionWithTx(tx, session)
+	}); err != nil {
 		return err
 	}
 	return publishCreatedUserSession(session, cacheDeadline)

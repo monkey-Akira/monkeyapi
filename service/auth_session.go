@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumNous/new-api/model"
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 )
 
 const RefreshCookieName = "new_api_refresh"
@@ -49,18 +50,18 @@ type AuthBundle struct {
 	RefreshToken    string           `json:"-"`
 }
 
-func CreateLoginSession(userID int, loginMethod, ip, userAgent string) (*AuthBundle, error) {
-	return createLoginSession(userID, 0, loginMethod, ip, userAgent)
+func CreateLoginSession(userID int, loginMethod, ip, userAgent string, requests ...*http.Request) (*AuthBundle, error) {
+	return createLoginSession(userID, 0, loginMethod, ip, userAgent, requests...)
 }
 
-func CreateLoginSessionAtAuthVersion(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string) (*AuthBundle, error) {
+func CreateLoginSessionAtAuthVersion(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string, requests ...*http.Request) (*AuthBundle, error) {
 	if expectedAuthVersion <= 0 {
 		return nil, ErrLoginSessionInvalid
 	}
-	return createLoginSession(userID, expectedAuthVersion, loginMethod, ip, userAgent)
+	return createLoginSession(userID, expectedAuthVersion, loginMethod, ip, userAgent, requests...)
 }
 
-func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string) (*AuthBundle, error) {
+func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, userAgent string, requests ...*http.Request) (*AuthBundle, error) {
 	user, err := model.GetUserCache(userID)
 	if err != nil {
 		return nil, err
@@ -71,26 +72,17 @@ func createLoginSession(userID int, expectedAuthVersion int64, loginMethod, ip, 
 	if expectedAuthVersion > 0 && user.AuthVersion != expectedAuthVersion {
 		return nil, ErrLoginSessionRevoked
 	}
-	now := time.Now().Unix()
-	activeCount, err := model.CountActiveUserSessions(userID, now)
-	if err != nil {
-		return nil, err
-	}
-	if activeCount >= int64(common.UserSessionActiveLimit) {
-		return nil, model.ErrUserSessionLimit
-	}
-	issuanceCount, err := model.CountUserSessionsCreatedSince(userID, now-common.UserSessionIssuanceWindowSeconds)
-	if err != nil {
-		return nil, err
-	}
-	if issuanceCount >= int64(common.UserSessionIssuanceLimit) {
-		return nil, model.ErrUserSessionIssuanceLimit
-	}
 	session, refreshSecret, err := newLoginSession(userID, user.AuthVersion, loginMethod, ip, userAgent)
 	if err != nil {
 		return nil, err
 	}
-	if err := model.CreateUserSession(session); err != nil {
+	var login BrowserLogin
+	if len(requests) > 0 {
+		login = ReadBrowserLogin(requests[0])
+	}
+	if err := model.CreateUserSession(session, func(tx *gorm.DB) error {
+		return prepareBrowserLogin(tx, session, login, "")
+	}); err != nil {
 		return nil, err
 	}
 	bundle, err := issueAuthBundle(session, session.SID+"."+refreshSecret, true)
@@ -127,7 +119,7 @@ func newLoginSession(userID int, authVersion int64, loginMethod, ip, userAgent s
 	return session, refreshSecret, nil
 }
 
-func ValidateLoginSession(identity AuthIdentity) (*model.UserSession, *model.UserBase, error) {
+func ValidateLoginSession(identity AuthIdentity, requests ...*http.Request) (*model.UserSession, *model.UserBase, error) {
 	session, err := model.GetUserSessionCached(identity.SessionID)
 	if err != nil {
 		if errors.Is(err, model.ErrUserSessionInactive) {
@@ -138,6 +130,9 @@ func ValidateLoginSession(identity AuthIdentity) (*model.UserSession, *model.Use
 	now := time.Now().Unix()
 	if session.UserID != identity.UserID || session.Status != model.UserSessionStatusActive || session.RevokedAt != 0 || session.ExpiresAt <= now || session.Version != identity.SessionVersion || session.UserAuthVersion != identity.UserAuthVersion {
 		return nil, nil, ErrLoginSessionRevoked
+	}
+	if err := checkBrowserSession(identity.UserID, identity.SessionID, requests); err != nil {
+		return nil, nil, err
 	}
 	user, err := model.GetUserCache(identity.UserID)
 	if err != nil {
@@ -214,7 +209,7 @@ func advanceCurrentSessionToVersion(identity AuthIdentity, nextUserAuthVersion i
 	return issueAuthBundle(session, "", true)
 }
 
-func RefreshLoginSession(rawRefreshToken, expectedSID, ip, userAgent string) (*AuthBundle, *model.User, error) {
+func RefreshLoginSession(rawRefreshToken, expectedSID, ip, userAgent string, requests ...*http.Request) (*AuthBundle, *model.User, error) {
 	sid, secret, ok := splitRefreshToken(rawRefreshToken)
 	if !ok {
 		return nil, nil, ErrRefreshTokenInvalid
@@ -231,6 +226,9 @@ func RefreshLoginSession(rawRefreshToken, expectedSID, ip, userAgent string) (*A
 	}
 	if session.Status != model.UserSessionStatusActive || session.RevokedAt != 0 || session.ExpiresAt <= time.Now().Unix() {
 		return nil, nil, ErrLoginSessionRevoked
+	}
+	if err := checkBrowserSession(session.UserID, sid, requests); err != nil {
+		return nil, nil, err
 	}
 	userCache, err := model.GetUserCache(session.UserID)
 	if err != nil {

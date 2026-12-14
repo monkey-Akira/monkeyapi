@@ -91,6 +91,12 @@ func SetApiRouter(router *gin.Engine) {
 			selfRoute := userRoute.Group("/")
 			selfRoute.Use(middleware.DisableCache(), middleware.UserAuth())
 			{
+				selfRoute.GET("/session-duration", middleware.DisableCache(), controller.BrowserSessionPreference)
+				selfRoute.PUT("/session-duration", controller.BrowserSessionPreference)
+				selfRoute.POST("/browser-email", middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("account-security"), controller.VerifyBrowserEmail)
+				selfRoute.GET("/browser-devices", middleware.DisableCache(), controller.BrowserDevices)
+				selfRoute.PUT("/browser-devices", middleware.CriticalRateLimit(), controller.SetBrowserDeviceBinding)
+				selfRoute.DELETE("/browser-devices/:device_id", middleware.CriticalRateLimit(), controller.RemoveBrowserDevice)
 				selfRoute.GET("/sessions", middleware.DisableCache(), controller.GetLoginSessions)
 				selfRoute.DELETE("/sessions/:sid", middleware.DisableCache(), controller.DeleteLoginSession)
 				selfRoute.POST("/sessions/revoke-others", middleware.DisableCache(), controller.RevokeOtherLoginSessions)

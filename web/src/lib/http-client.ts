@@ -16,6 +16,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 For commercial licensing, please contact support@quantumnous.com
 */
+import { browserDeviceHeaders } from '@/lib/browser-device'
 import axios, { type AxiosRequestConfig } from 'axios'
 import { t } from 'i18next'
 
@@ -145,6 +146,10 @@ api.interceptors.response.use(
 )
 
 api.interceptors.request.use(async (config) => {
+  const proof = await browserDeviceHeaders(config.method ?? 'get', api.getUri(config))
+  for (const [name, value] of Object.entries(proof)) {
+    config.headers.set(name, value)
+  }
   if (config.singleUseAuthorization || config.headers.has('X-Security-Proof')) {
     // Refresh before spending a proof/flow, never by replaying its request.
     config.skipAuthRefresh = true

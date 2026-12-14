@@ -39,6 +39,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
+import { browserDeviceHeaders } from '@/lib/browser-device'
 import { getFreshAuthHeaders } from '@/lib/api'
 import { handleServerError } from '@/lib/handle-server-error'
 
@@ -249,6 +250,7 @@ export function OllamaModelsDialog({
         credentials: 'include',
         headers: {
           ...authHeaders,
+          ...(await browserDeviceHeaders('POST', '/api/channel/ollama/pull/stream')),
           Accept: 'text/event-stream',
         },
         body: JSON.stringify({

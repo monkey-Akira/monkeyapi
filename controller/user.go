@@ -144,11 +144,10 @@ func recordLoginAudit(user *model.User, c *gin.Context) {
 }
 
 // setupLogin evaluates the shared login policy after primary authentication.
-// Only a completed Passkey ceremony may go directly to session issuance. A
-// pending legacy GitHub binding rewrite travels inside the challenge and is
+// A pending legacy GitHub binding rewrite travels inside the challenge and is
 // written only when the verification completes.
 func setupLogin(user *model.User, migration *service.LegacyGitHubMigration, c *gin.Context) {
-	challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), migration)
+	challenge, err := service.StartLoginVerification(user, loginMethodFromContext(c), migration, c.Request)
 	if err != nil {
 		writeSecurityOperationError(c, err)
 		return
@@ -178,14 +177,14 @@ func setupLoginAtAuthVersion(user *model.User, expectedAuthVersion int64, c *gin
 			expectedAuthVersion,
 			loginMethodFromContext(c),
 			c.ClientIP(),
-			c.Request.UserAgent(),
+			c.Request.UserAgent(), c.Request,
 		)
 	} else {
 		bundle, err = service.CreateLoginSession(
 			user.Id,
 			loginMethodFromContext(c),
 			c.ClientIP(),
-			c.Request.UserAgent(),
+			c.Request.UserAgent(), c.Request,
 		)
 	}
 	if err != nil {
@@ -291,6 +290,7 @@ func Register(c *gin.Context) {
 	}
 	if common.EmailVerificationEnabled {
 		cleanUser.Email = user.Email
+		cleanUser.BrowserVerifiedEmail = user.Email
 	}
 	if err := cleanUser.Insert(inviterId); err != nil {
 		if errors.Is(err, model.ErrEmailAlreadyTaken) {

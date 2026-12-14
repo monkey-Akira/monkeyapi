@@ -113,6 +113,9 @@ type User struct {
 	LastLoginIp          string                     `json:"last_login_ip,omitempty" gorm:"type:varchar(64);column:last_login_ip;index"`
 	CreatedAt            int64                      `json:"created_at" gorm:"autoCreateTime;column:created_at"`
 	LastLoginAt          int64                      `json:"last_login_at" gorm:"default:0;column:last_login_at"`
+	BrowserSessionHours int    `json:"-" gorm:"default:4"`
+	BrowserBinding       bool   `json:"-" gorm:"default:false"`
+	BrowserVerifiedEmail string `json:"-" gorm:"size:254"`
 	AuthVersion          int64                      `json:"-" gorm:"type:bigint;not null;default:1;column:auth_version"`
 	AdminPermissions     map[string]map[string]bool `json:"admin_permissions,omitempty" gorm:"-:all"`
 }

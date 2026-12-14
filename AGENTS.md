@@ -13,7 +13,8 @@ DO NOT send optional commentary
 - Local official contains pure official code, tracks upstream/main, and only
   fast-forwards from fetched upstream/main. Do not commit custom code there.
 - Local monkey holds customizations and releases, tracking origin/main.
-- Branch feature/* from monkey and merge back into monkey.
+- Work directly on monkey. Create additional branches or worktrees only on explicit user request.
+- Production origin is https://github.com/monkey-Akira/monkeyapi.git. Publish only monkey:main. The monkeyapi-new repository is retired.
 - Update flow: upstream/main -> official -> monkey -> origin/main.
 - Merge official into monkey, resolve conflicts and verify before publishing.
 - Personal GitHub main is the customized deployment branch. Publish with

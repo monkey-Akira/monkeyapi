@@ -1,6 +1,7 @@
 package service
 
 import (
+	"net/http"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
@@ -27,6 +28,7 @@ type LegacyGitHubMigration struct {
 
 // loginFlowPayload stays comparable; completion compares it with the bound copy.
 type loginFlowPayload struct {
+	DeviceID string `json:"device_id,omitempty"`
 	AuthVersion int64  `json:"auth_version"`
 	LoginMethod string `json:"login_method"`
 	// The GitHub binding rewrite waiting for this verification, if any.
@@ -42,7 +44,7 @@ type LoginVerification struct {
 	payload loginFlowPayload
 }
 
-func StartLoginVerification(user *model.User, loginMethod string, migration *LegacyGitHubMigration) (*LoginChallenge, error) {
+func StartLoginVerification(user *model.User, loginMethod string, migration *LegacyGitHubMigration, requests ...*http.Request) (*LoginChallenge, error) {
 	if user == nil || user.Id <= 0 || user.AuthVersion <= 0 || loginMethod == "" {
 		return nil, model.ErrAuthFlowInvalid
 	}
@@ -54,6 +56,9 @@ func StartLoginVerification(user *model.User, loginMethod string, migration *Leg
 		return nil, model.ErrUserSessionInactive
 	}
 	methods, err := securityVerificationPolicy(VerificationScopeLogin, *state)
+	if loginMethod == "passkey" && !state.HasTwoFA {
+		return nil, nil
+	}
 	if err != nil || len(methods) == 0 {
 		if err == nil && migration != nil {
 			// The rewrite is written only after a verification, so a login that
@@ -70,6 +75,9 @@ func StartLoginVerification(user *model.User, loginMethod string, migration *Leg
 		return nil, ErrVerificationUnavailable
 	}
 	payload := loginFlowPayload{AuthVersion: state.AuthVersion, LoginMethod: loginMethod}
+	if len(requests) > 0 {
+		payload.DeviceID = ReadBrowserLogin(requests[0]).DeviceID
+	}
 	if migration != nil {
 		payload.PendingGitHubID, payload.PendingGitHubLegacyID = migration.GitHubID, migration.LegacyID
 	}
@@ -127,7 +135,7 @@ func requireLoginVerificationMethod(state *model.UserVerificationState, method s
 	return ErrProofMethod
 }
 
-func VerifyLoginCode(token, code, ip, userAgent string) (*AuthBundle, *LegacyGitHubMigration, error) {
+func VerifyLoginCode(token, code, ip, userAgent string, requests ...*http.Request) (*AuthBundle, *LegacyGitHubMigration, error) {
 	verification, err := RequireLoginVerification(token, VerificationMethodTwoFA)
 	if err != nil {
 		return nil, nil, err
@@ -139,7 +147,7 @@ func VerifyLoginCode(token, code, ip, userAgent string) (*AuthBundle, *LegacyGit
 	if err := VerifyTwoFactorCode(twoFA, code); err != nil {
 		return nil, nil, err
 	}
-	return CompleteLoginVerification(token, verification, VerificationMethodTwoFA, ip, userAgent)
+	return CompleteLoginVerification(token, verification, VerificationMethodTwoFA, ip, userAgent, requests...)
 }
 
 // CompleteLoginVerification must only run after a concrete factor ceremony.
@@ -147,13 +155,20 @@ func VerifyLoginCode(token, code, ip, userAgent string) (*AuthBundle, *LegacyGit
 // session atomically; a different request cannot reuse this authorization. The
 // returned migration is non-nil when the flow's pending GitHub binding rewrite
 // was written together with the session.
-func CompleteLoginVerification(token string, verification *LoginVerification, method, ip, userAgent string) (*AuthBundle, *LegacyGitHubMigration, error) {
+func CompleteLoginVerification(token string, verification *LoginVerification, method, ip, userAgent string, requests ...*http.Request) (*AuthBundle, *LegacyGitHubMigration, error) {
 	if verification == nil || verification.Flow == nil || verification.State == nil {
 		return nil, nil, model.ErrAuthFlowInvalid
 	}
 	session, refreshSecret, err := newLoginSession(verification.State.UserID, verification.payload.AuthVersion, verification.payload.LoginMethod, ip, userAgent)
 	if err != nil {
 		return nil, nil, err
+	}
+	var login BrowserLogin
+	if len(requests) > 0 {
+		login = ReadBrowserLogin(requests[0])
+	}
+	if verification.payload.DeviceID != login.DeviceID {
+		return nil, nil, ErrBrowserProof
 	}
 	var migration *LegacyGitHubMigration
 	if err := model.CreateUserSessionFromLoginFlow(token, session, func(tx *gorm.DB, flow *model.AuthFlow, state *model.UserVerificationState) error {
@@ -162,6 +177,9 @@ func CompleteLoginVerification(token string, verification *LoginVerification, me
 			return model.ErrAuthFlowInvalid
 		}
 		if err := requireLoginVerificationMethod(state, method); err != nil {
+			return err
+		}
+		if err := prepareBrowserLogin(tx, session, login, method); err != nil {
 			return err
 		}
 		if payload.PendingGitHubID == "" {
