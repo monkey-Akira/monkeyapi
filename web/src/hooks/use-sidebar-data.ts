@@ -34,6 +34,11 @@ import {
   User,
   Users,
   Wallet,
+  ClipboardList,
+  PlugZap,
+  ServerCog,
+  ShieldCheck,
+  Workflow,
 } from 'lucide-react'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -41,7 +46,8 @@ import {
   parseSidebarModulesAdmin,
   type SidebarItemConfig,
 } from '@/lib/navigation-config'
-import { type NavItem, type SidebarData } from '@/components/layout/types'
+import { ROLE } from '@/lib/roles'
+import type { NavItem, SidebarBadges, SidebarData } from '@/components/layout/types'
 import { useStatus } from './use-status'
 
 const ICONS = {
@@ -178,11 +184,45 @@ const builtinItemFactories: Record<string, BuiltinItemFactory> = {
       url: '/subscriptions',
       icon: CreditCard,
     }),
+  'console.audit': (item) =>
+    withConfigKey('console', item, {
+      title: item.label,
+      url: '/usage-logs/audit',
+      icon: ClipboardList,
+    }),
+  'personal.security': (item) =>
+    withConfigKey('personal', item, {
+      title: item.label,
+      url: '/security',
+      icon: ShieldCheck,
+    }),
+  'admin.systemInfo': (item) =>
+    withConfigKey('admin', item, {
+      title: item.label,
+      url: '/system-info',
+      icon: ServerCog,
+      requiredRole: ROLE.SUPER_ADMIN,
+    }),
+  'admin.plugins': (item) =>
+    withConfigKey('admin', item, {
+      title: item.label,
+      url: '/task-plugins',
+      icon: PlugZap,
+      requiredRole: ROLE.SUPER_ADMIN,
+    }),
+  'admin.requestProcessing': (item) =>
+    withConfigKey('admin', item, {
+      title: item.label,
+      url: '/request-processing',
+      icon: Workflow,
+      requiredRole: ROLE.SUPER_ADMIN,
+    }),
   'admin.setting': (item) =>
     withConfigKey('admin', item, {
       title: item.label,
       url: '/system-settings/site',
       activeUrls: ['/system-settings'],
+      requiredRole: ROLE.SUPER_ADMIN,
       icon: Settings,
     }),
 }
@@ -202,7 +242,7 @@ function createCustomNavItem(
   })
 }
 
-export function useSidebarData(): SidebarData {
+export function useSidebarData(badges: SidebarBadges = {}): SidebarData {
   const { t } = useTranslation()
   const { status } = useStatus()
 
@@ -226,6 +266,9 @@ export function useSidebarData(): SidebarData {
                 ? factory(item)
                 : createCustomNavItem(section.id, item)
               if (!navItem) return null
+              if (section.id === 'admin' && item.id === 'setting') {
+                navItem.badge = badges.modelPricing
+              }
               return {
                 ...navItem,
                 title: getDisplayTitle(item, t),
@@ -235,6 +278,6 @@ export function useSidebarData(): SidebarData {
         }))
         .filter((section) => section.items.length > 0),
     }),
-    [config, t]
+    [config, t, badges.modelPricing]
   )
 }

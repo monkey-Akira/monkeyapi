@@ -96,14 +96,14 @@ func ApplyCustomErrorMessageToAPIError(apiError *types.NewAPIError, currentMessa
 	return ApplyCustomErrorMessage(errorCode, currentMessage)
 }
 
-func ToOpenAIErrorWithCustomMessage(apiError *types.NewAPIError) types.OpenAIError {
-	result := apiError.ToOpenAIError()
+func ToOpenAIErrorWithCustomMessage(apiError *types.NewAPIError, upstreamURLs ...string) types.OpenAIError {
+	result := apiError.ToOpenAIError(upstreamURLs...)
 	result.Message = ApplyCustomErrorMessageToAPIError(apiError, result.Message)
 	return result
 }
 
-func ToClaudeErrorWithCustomMessage(apiError *types.NewAPIError) types.ClaudeError {
-	result := apiError.ToClaudeError()
+func ToClaudeErrorWithCustomMessage(apiError *types.NewAPIError, upstreamURLs ...string) types.ClaudeError {
+	result := apiError.ToClaudeError(upstreamURLs...)
 	result.Message = ApplyCustomErrorMessageToAPIError(apiError, result.Message)
 	return result
 }

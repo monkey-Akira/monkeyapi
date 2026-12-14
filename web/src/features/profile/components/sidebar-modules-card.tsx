@@ -190,6 +190,8 @@ export function SidebarModulesCard() {
     toast.success(t('Reset to default configuration'))
   }
 
+  if (!status) return null
+
   return (
     <Card className='gap-0 overflow-hidden py-0'>
       <CardHeader className='border-b p-3 !pb-3 sm:p-5 sm:!pb-5'>
