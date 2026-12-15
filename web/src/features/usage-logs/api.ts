@@ -17,6 +17,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 For commercial licensing, please contact support@quantumnous.com
 */
 import { api, getFreshAuthHeaders, type ApiRequestConfig } from '@/lib/api'
+import { browserDeviceHeaders } from '@/lib/browser-device'
 import { createServerError } from '@/lib/server-error-message'
 
 import type { UsageLog } from './data/schema'
@@ -75,7 +76,7 @@ async function fetchLogStats<T>(
 // ============================================================================
 
 export const getAllLogs = (params: GetLogsParams = {}) =>
-  fetchLogs('/api/log', params, true)
+  fetchLogs('/api/log/', params, true)
 
 export const getUserLogs = (
   params: Omit<GetLogsParams, 'username' | 'channel'> = {}
@@ -101,14 +102,15 @@ export async function exportLogs(
   const queryParams = buildQueryParams(
     params as unknown as Record<string, unknown>
   )
-  const response = await fetch(
-    `${buildApiPath('/api/log', isAdmin)}/export?${queryParams}`,
-    {
-      credentials: 'include',
-      headers: await getFreshAuthHeaders(),
-      signal: options.signal,
-    }
-  )
+  const url = `${buildApiPath('/api/log', isAdmin)}/export?${queryParams}`
+  const response = await fetch(url, {
+    credentials: 'include',
+    headers: {
+      ...(await getFreshAuthHeaders()),
+      ...(await browserDeviceHeaders('GET', url)),
+    },
+    signal: options.signal,
+  })
   if (!response.ok || !response.body) {
     const body: unknown = await response.json().catch(() => null)
     throw createServerError(body ?? { status: response.status })
@@ -154,7 +156,7 @@ export async function getUserInfo(
 // ============================================================================
 
 export const getAllMidjourneyLogs = (params: GetMidjourneyLogsParams) =>
-  fetchLogs('/api/mj', params, true)
+  fetchLogs('/api/mj/', params, true)
 
 export const getUserMidjourneyLogs = (params: GetMidjourneyLogsParams) =>
   fetchLogs('/api/mj', params, false)

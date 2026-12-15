@@ -41,7 +41,8 @@ export function createAppQueryClient(
       queries: {
         retry: (failureCount, error) => {
           if (import.meta.env.DEV || failureCount > 3) return false
-          return ![401, 403].includes(getServerErrorStatus(error) ?? 0)
+          const status = getServerErrorStatus(error)
+          return status === undefined || status < 400 || status >= 500
         },
         refetchOnWindowFocus: false,
         staleTime: 10 * 1000,

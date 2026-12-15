@@ -383,6 +383,10 @@ func abortWithWebMessage(c *gin.Context, status int, code string, message *commo
 }
 
 func writeDashboardAuthError(c *gin.Context, err error) {
+	if errors.Is(err, service.ErrBrowserProof) {
+		abortWithWebMessage(c, http.StatusForbidden, "AUTH_DEVICE_PROOF_INVALID", common.NewMessage("设备验证失败，请刷新页面后重试"))
+		return
+	}
 	if errors.Is(err, model.ErrAccessTokenExpired) {
 		abortWithWebMessage(c, http.StatusUnauthorized, "ACCESS_TOKEN_EXPIRED", common.NewMessage("Unauthorized, the access token has expired"))
 		return

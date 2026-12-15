@@ -24,6 +24,10 @@ func RefreshAuth(c *gin.Context) {
 	}
 	bundle, user, err := service.RefreshLoginSession(rawRefreshToken, c.GetHeader("X-Auth-Session"), c.ClientIP(), c.Request.UserAgent(), c.Request)
 	if err != nil {
+		if errors.Is(err, service.ErrBrowserProof) {
+			c.JSON(http.StatusForbidden, gin.H{"success": false, "code": "AUTH_DEVICE_PROOF_INVALID"})
+			return
+		}
 		if errors.Is(err, service.ErrRefreshTokenInvalid) || errors.Is(err, service.ErrLoginSessionRevoked) {
 			service.ClearRefreshCookie(c)
 		}

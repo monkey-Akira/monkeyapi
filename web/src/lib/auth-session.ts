@@ -266,7 +266,12 @@ export function createRefreshRunner(
       return { kind: 'anonymous' }
     }
 
-    if (!response.status || response.status >= 500 || response.status === 429) {
+    if (
+      !response.status ||
+      response.status >= 500 ||
+      response.status === 429 ||
+      (response.status === 403 && code === 'AUTH_DEVICE_PROOF_INVALID')
+    ) {
       runtime.markTransient()
       return {
         kind: 'transient_error',

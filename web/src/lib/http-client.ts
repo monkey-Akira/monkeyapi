@@ -40,6 +40,7 @@ declare module 'axios' {
     disableDuplicate?: boolean
     skipAuthRefresh?: boolean
     authRetry?: boolean
+    requestSID?: string
     acceptAuthRotation?: boolean
     singleUseAuthorization?: boolean
   }
@@ -97,33 +98,40 @@ api.interceptors.response.use(
     const skipErrorHandler = config?.skipErrorHandler
     const status = error?.response?.status
 
-    if (status === 401) {
-      if (config && !config.skipAuthRefresh && !config.authRetry) {
+    const code = error?.response?.data?.code
+    const auth = useAuthStore.getState().auth
+    if (
+      status === 401 &&
+      config?.requestSID &&
+      config.requestSID === auth.session?.sid
+    ) {
+      const expired = code === 'AUTH_TOKEN_EXPIRED'
+      const revoked =
+        code === 'AUTH_SESSION_REVOKED' ||
+        code === 'AUTH_USER_DISABLED' ||
+        code === 'AUTH_USER_INVALID'
+      let signedOut = revoked
+      if (revoked) {
+        clearAuthentication(false)
+      } else if (expired && !config.skipAuthRefresh && !config.authRetry) {
         config.authRetry = true
-        const outcome = await refreshAuthentication()
-        if (outcome.kind === 'authenticated') {
-          const token = useAuthStore.getState().auth.accessToken
-          if (token) {
-            config.headers = {
-              ...config.headers,
-              Authorization: `Bearer ${token}`,
-            }
-          }
+        // A parallel request may have already refreshed this session.
+        if (
+          auth.accessToken &&
+          config.headers?.Authorization !== `Bearer ${auth.accessToken}`
+        ) {
           return api.request(config)
         }
-
-        if (outcome.kind === 'anonymous' || outcome.kind === 'out_of_sync') {
-          if (!skipErrorHandler) {
-            handleServerError({
-              message: t('Session expired!'),
-              [safeServerErrorMessage]: true,
-              cause: error,
-            })
-          }
-          redirectToSignIn()
+        const outcome = await refreshAuthentication()
+        if (
+          outcome.kind === 'authenticated' &&
+          outcome.bundle.session.sid === config.requestSID
+        ) {
+          return api.request(config)
         }
-      } else if (config?.authRetry) {
-        clearAuthentication(false)
+        signedOut = outcome.kind === 'anonymous' || outcome.kind === 'out_of_sync'
+      }
+      if (signedOut) {
         if (!skipErrorHandler) {
           handleServerError({
             message: t('Session expired!'),
@@ -132,12 +140,6 @@ api.interceptors.response.use(
           })
         }
         redirectToSignIn()
-      } else if (!skipErrorHandler) {
-        handleServerError({
-          message: t('Session expired!'),
-          [safeServerErrorMessage]: true,
-          cause: error,
-        })
       }
     }
     if (axios.isAxiosError(error)) error.message = getServerErrorMessage(error)
@@ -146,6 +148,11 @@ api.interceptors.response.use(
 )
 
 api.interceptors.request.use(async (config) => {
+  const sid = useAuthStore.getState().auth.session?.sid
+  if (config.authRetry && config.requestSID !== sid) {
+    throw new axios.CanceledError('Session changed')
+  }
+  config.requestSID = sid
   const proof = await browserDeviceHeaders(config.method ?? 'get', api.getUri(config))
   for (const [name, value] of Object.entries(proof)) {
     config.headers.set(name, value)
@@ -155,6 +162,9 @@ api.interceptors.request.use(async (config) => {
     config.skipAuthRefresh = true
     try {
       const headers = await getFreshAuthHeaders()
+      if (sid !== useAuthStore.getState().auth.session?.sid) {
+        throw new axios.CanceledError('Session changed')
+      }
       for (const [name, value] of Object.entries(headers)) {
         config.headers.set(name, value)
       }
@@ -162,6 +172,9 @@ api.interceptors.request.use(async (config) => {
       throw axios.AxiosError.from(error, undefined, config)
     }
     return config
+  }
+  if (sid !== useAuthStore.getState().auth.session?.sid) {
+    throw new axios.CanceledError('Session changed')
   }
   const accessToken = useAuthStore.getState().auth.accessToken
   if (accessToken) {

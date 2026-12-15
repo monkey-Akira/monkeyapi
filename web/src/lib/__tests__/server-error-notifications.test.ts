@@ -326,7 +326,7 @@ it.each([200, 401])(
       requests++
       if (!config.authRetry) {
         throw new AxiosError('HTTP 401', 'ERR_BAD_REQUEST', config, undefined, {
-          data: { message: 'Access token expired' },
+          data: { code: 'AUTH_TOKEN_EXPIRED', message: 'Access token expired' },
           status: 401,
           statusText: 'Unauthorized',
           headers: {},
@@ -368,7 +368,7 @@ it.each([200, 401])(
   }
 )
 
-it('never refreshes or replays a failed single-use authorization request', async () => {
+function setActiveSession() {
   useAuthStore.getState().auth.setBundle({
     access_token: 'access',
     token_type: 'Bearer',
@@ -385,6 +385,34 @@ it('never refreshes or replays a failed single-use authorization request', async
       expires_at: 2_000_000_000,
     },
   })
+}
+
+it.each([
+  [401, 'AUTH_UNAUTHORIZED'],
+  [403, 'AUTH_DEVICE_PROOF_INVALID'],
+] as const)('keeps the session without refreshing on %i %s', async (status, code) => {
+  setActiveSession()
+  const send = vi.spyOn(XMLHttpRequest.prototype, 'send')
+  const adapter = vi.fn<AxiosAdapter>(async (config) => {
+    throw new AxiosError('Rejected', 'ERR_BAD_REQUEST', config, undefined, {
+      data: { code },
+      status,
+      statusText: 'Rejected',
+      headers: {},
+      config,
+    })
+  })
+  api.defaults.adapter = adapter
+  await expect(api.get('/api/user/topup/info')).rejects.toMatchObject({
+    response: { status },
+  })
+  expect(adapter).toHaveBeenCalledTimes(1)
+  expect(send).not.toHaveBeenCalled()
+  expect(useAuthStore.getState().auth.accessToken).toBe('access')
+})
+
+it('never refreshes or replays a failed single-use authorization request', async () => {
+  setActiveSession()
   const send = vi.spyOn(XMLHttpRequest.prototype, 'send')
   const adapter = vi.fn<AxiosAdapter>(async (config) => {
     throw new AxiosError('Unauthorized', 'ERR_BAD_REQUEST', config, undefined, {

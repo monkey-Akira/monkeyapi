@@ -68,6 +68,7 @@ var accessTokenRouteRules = map[string]accessTokenRouteRule{
 	"GET /api/user/risk_alerts":                    accessTokenSessionRule,
 	"GET /api/user/risk_alerts/:id":                accessTokenSessionRule,
 	"PUT /api/user/risk_alerts/:id":                accessTokenSessionRule,
+	"POST /api/user/risk_alerts/:id/disable_users": accessTokenSessionRule,
 	"GET /api/user/:id/invitees":                   accessTokenSessionRule,
 	"POST /api/user/:id/invitees/disable":          accessTokenSessionRule,
 	"PUT /api/user/:id/aff-code-disabled":          accessTokenSessionRule,

@@ -150,9 +150,9 @@ func checkBrowserSession(userID int, sid string, requests []*http.Request) error
 		return err
 	}
 	if current.DeviceID != "" && len(requests) > 0 {
-		if _, err := VerifyBrowserDevice(requests[0], current.DeviceID); err != nil {
-			return ErrLoginSessionRevoked
-		}
+		// A rejected request proof does not revoke the underlying session.
+		_, err := VerifyBrowserDevice(requests[0], current.DeviceID)
+		return err
 	}
 	return nil
 }
