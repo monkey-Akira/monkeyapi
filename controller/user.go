@@ -419,7 +419,7 @@ func UpdateUserRiskAlertStatus(c *gin.Context) {
 	}
 	var req UserRiskAlertStatusRequest
 	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
-		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	if err := model.UpdateUserRiskAlertStatus(id, req.Status); err != nil {
@@ -478,7 +478,7 @@ type AffCodeDisabledRequest struct {
 func GetUserInvitees(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	user, err := model.GetUserById(id, false)
@@ -487,7 +487,7 @@ func GetUserInvitees(c *gin.Context) {
 		return
 	}
 	if !canManageTargetRole(c.GetInt("role"), user.Role) {
-		common.ApiErrorI18n(c, i18n.MsgUserNoPermissionSameLevel)
+		common.ApiErrorT(c, "No permission to access users of same or higher level")
 		return
 	}
 	pageInfo := common.GetPageQuery(c)
@@ -504,7 +504,7 @@ func GetUserInvitees(c *gin.Context) {
 func DisableUserInvitees(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	inviter, err := model.GetUserById(id, false)
@@ -513,7 +513,7 @@ func DisableUserInvitees(c *gin.Context) {
 		return
 	}
 	if !canManageTargetRole(c.GetInt("role"), inviter.Role) {
-		common.ApiErrorI18n(c, i18n.MsgUserNoPermissionSameLevel)
+		common.ApiErrorT(c, "No permission to access users of same or higher level")
 		return
 	}
 	result, err := model.DisableUserInvitees(id, c.GetInt("role"))
@@ -527,12 +527,12 @@ func DisableUserInvitees(c *gin.Context) {
 func SetUserAffCodeDisabled(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
-		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	var req AffCodeDisabledRequest
 	if err := common.DecodeJson(c.Request.Body, &req); err != nil {
-		common.ApiErrorI18n(c, i18n.MsgInvalidParams)
+		common.ApiErrorT(c, "Invalid parameters")
 		return
 	}
 	user, err := model.GetUserById(id, false)
@@ -541,7 +541,7 @@ func SetUserAffCodeDisabled(c *gin.Context) {
 		return
 	}
 	if !canManageTargetRole(c.GetInt("role"), user.Role) {
-		common.ApiErrorI18n(c, i18n.MsgUserNoPermissionSameLevel)
+		common.ApiErrorT(c, "No permission to access users of same or higher level")
 		return
 	}
 	if err := model.UpdateUserAffCodeDisabled(id, req.Disabled); err != nil {
