@@ -1,0 +1,311 @@
+package jsplugin
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net"
+	"net/http"
+	"net/url"
+	"os"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/pluginkit"
+	relaycommon "github.com/QuantumNous/new-api/relay/common"
+	"github.com/gin-gonic/gin"
+)
+
+func uploadLimit(key string, fallback, max int) int {
+	n, err := strconv.Atoi(os.Getenv(key))
+	if err != nil || n <= 0 || n > max {
+		return fallback
+	}
+	return n
+}
+
+var videoUploads = make(chan struct{}, uploadLimit("VIDEO_AUTO_UPLOAD_CONCURRENCY", 2, 64))
+
+// Only the final hop produces /with-references/{model}. The relay hop
+// posts to /v1/videos and must keep the original multipart files.
+func videoUploadTarget(id int, d *requestDescriptor) (string, string, bool) {
+	if id <= 0 || d.Method != "POST" || d.BodyType != "multipart" {
+		return "", "", false
+	}
+	for _, item := range strings.Split(os.Getenv("VIDEO_AUTO_UPLOAD_CHANNELS"), ",") {
+		if strings.TrimSpace(item) != strconv.Itoa(id) {
+			continue
+		}
+		u, err := url.Parse(d.URL)
+		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			break
+		}
+		prefix, suffix, ok := strings.Cut(u.EscapedPath(), "/v1/videos/with-references/")
+		model, err := url.PathUnescape(suffix)
+		if !ok || err != nil || model == "" || strings.Contains(suffix, "/") {
+			break
+		}
+		return u.Scheme + "://" + u.Host + prefix + "/v1/videos", model, true
+	}
+	return "", "", false
+}
+
+type videoSlot struct {
+	URL     string            `json:"upload_url"`
+	Method  string            `json:"method"`
+	Headers map[string]string `json:"headers"`
+	ID      string            `json:"file_id"`
+}
+
+type videoFile struct {
+	Name string                `json:"name"`
+	File *multipart.FileHeader `json:"-"`
+}
+
+// Dial the checked IP itself. Never use environment proxies, redirects or
+// channel credentials for an upload URL received from a remote server.
+func dialVideoUpload(ctx context.Context, network, address string) (net.Conn, error) {
+	host, port, err := net.SplitHostPort(address)
+	if err != nil || port != "443" {
+		return nil, errors.New("invalid video upload port")
+	}
+	ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+	if err != nil {
+		return nil, errors.New("video upload DNS lookup failed")
+	}
+	policy := common.SSRFProtection{}
+	dialer := net.Dialer{Timeout: 10 * time.Second}
+	for _, ip := range ips {
+		if ip.Zone != "" || !ip.IP.IsGlobalUnicast() || !policy.IsIPAccessAllowed(ip.IP) {
+			continue
+		}
+		conn, err := dialer.DialContext(ctx, network, net.JoinHostPort(ip.IP.String(), port))
+		if err == nil {
+			return conn, nil
+		}
+	}
+	return nil, errors.New("video upload destination blocked or unreachable")
+}
+
+var videoUploadClient = &http.Client{
+	Transport: &http.Transport{
+		DialContext: dialVideoUpload, TLSHandshakeTimeout: 10 * time.Second,
+		IdleConnTimeout: 30 * time.Second, MaxResponseHeaderBytes: 64 << 10,
+	},
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
+func videoUploadResponse(client *http.Client, req *http.Request, stage string) ([]byte, error) {
+	resp, err := client.Do(req)
+	if err != nil {
+		// Transport errors can contain the signed query string.
+		return nil, fmt.Errorf("video %s connection failed or timed out", stage)
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode/100 != 2 {
+		return nil, fmt.Errorf("video %s returned HTTP %d", stage, resp.StatusCode)
+	}
+	const limit = 1 << 20
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil || len(raw) > limit {
+		return nil, fmt.Errorf("invalid video %s response", stage)
+	}
+	return raw, nil
+}
+
+func requestUploadSlots(ctx context.Context, client *http.Client, target, auth string, files []videoFile) ([]videoSlot, error) {
+	raw, err := common.Marshal(map[string]any{"files": files})
+	if err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, "POST", target+"/uploads", bytes.NewReader(raw))
+	if err != nil || auth == "" {
+		return nil, errors.New("invalid video upload configuration")
+	}
+	req.Header.Set("Authorization", auth)
+	req.Header.Set("Content-Type", "application/json")
+	raw, err = videoUploadResponse(client, req, "upload authorization")
+	if err != nil {
+		return nil, err
+	}
+	var result struct {
+		Files   []videoSlot       `json:"files"`
+		Uploads []videoSlot       `json:"uploads"`
+		Data    common.RawMessage `json:"data"`
+	}
+	if common.Unmarshal(raw, &result) == nil && len(result.Data) > 0 && len(result.Files)+len(result.Uploads) == 0 {
+		raw = result.Data
+		_ = common.Unmarshal(raw, &result)
+	}
+	slots := result.Files
+	if len(slots) == 0 {
+		slots = result.Uploads
+	}
+	if len(slots) == 0 {
+		if common.Unmarshal(raw, &slots) != nil {
+			return nil, errors.New("missing video upload slots")
+		}
+	}
+	if len(slots) != len(files) {
+		return nil, errors.New("unexpected video upload slot count")
+	}
+	return slots, nil
+}
+
+func uploadVideoFile(ctx context.Context, client *http.Client, slot videoSlot, file videoFile) (string, error) {
+	u, err := url.Parse(slot.URL)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.Fragment != "" ||
+		(u.Port() != "" && u.Port() != "443") || (slot.Method != "" && !strings.EqualFold(slot.Method, "PUT")) {
+		return "", errors.New("invalid video upload URL or method")
+	}
+	src, err := file.File.Open()
+	if err != nil {
+		return "", errors.New("cannot open video reference")
+	}
+	defer src.Close()
+	req, err := http.NewRequestWithContext(ctx, "PUT", slot.URL, io.LimitReader(src, file.File.Size))
+	if err != nil {
+		return "", errors.New("invalid video upload request")
+	}
+	req.ContentLength = file.File.Size
+	req.Header.Set("Content-Type", "application/octet-stream")
+	for key, value := range slot.Headers {
+		switch http.CanonicalHeaderKey(key) {
+		case "Host", "Authorization", "Cookie", "Proxy-Authorization", "Content-Length", "Transfer-Encoding", "Connection":
+			continue
+		}
+		req.Header.Set(key, value)
+	}
+	raw, err := videoUploadResponse(client, req, "file upload")
+	if err != nil {
+		return "", err
+	}
+	var result struct {
+		ID   string    `json:"file_id"`
+		Data videoSlot `json:"data"`
+	}
+	if len(raw) > 0 && common.Unmarshal(raw, &result) != nil {
+		return "", errors.New("invalid video upload receipt")
+	}
+	id := result.ID
+	if id == "" {
+		id = result.Data.ID
+	}
+	if id == "" {
+		id = slot.ID
+	}
+	if strings.TrimSpace(id) == "" {
+		return "", errors.New("video upload did not return file_id")
+	}
+	return id, nil
+}
+
+func (a *TaskAdaptor) buildUploadedVideoRequest(c *gin.Context, info *relaycommon.RelayInfo, d *requestDescriptor, target, model string) (io.Reader, error) {
+	// The upload API must be on the configured channel itself, even if
+	// the plugin has permission to contact additional hosts.
+	base, err := url.Parse(info.ChannelBaseUrl)
+	dest, parseErr := url.Parse(target)
+	if err != nil || parseErr != nil || dest.Scheme != "https" || !strings.EqualFold(base.Host, dest.Host) || base.Scheme != dest.Scheme {
+		return nil, errors.New("video upload requires an HTTPS channel on the same host")
+	}
+	if info.ChannelSetting.Proxy != "" {
+		return nil, errors.New("video auto upload requires a direct channel connection")
+	}
+	if err := pluginkit.ValidateRequestURL(target+"/uploads", info.ChannelBaseUrl, a.plugin.Meta.AllowedHosts); err != nil {
+		return nil, errors.New("video upload endpoint rejected")
+	}
+	auth := ""
+	for k, v := range d.Headers {
+		if strings.EqualFold(k, "Authorization") {
+			auth = v
+		}
+	}
+	ctx, cancel := context.WithTimeout(c.Request.Context(), time.Duration(uploadLimit("VIDEO_AUTO_UPLOAD_TIMEOUT", 180, 3600))*time.Second)
+	defer cancel()
+	select {
+	case videoUploads <- struct{}{}:
+		defer func() { <-videoUploads }()
+	case <-ctx.Done():
+		return nil, errors.New("video upload queue timed out")
+	}
+	form, err := common.ParseMultipartFormReusable(c)
+	if err != nil {
+		return nil, errors.New("cannot read video reference form")
+	}
+	defer form.RemoveAll()
+	body, err := prepareVideoUpload(ctx, videoUploadClient, d, form, target, model, auth)
+	if err != nil {
+		return nil, err
+	}
+	a.multipartContentType = ""
+	return bytes.NewReader(body), nil
+}
+
+func prepareVideoUpload(ctx context.Context, client *http.Client, d *requestDescriptor, form *multipart.Form, target, model, auth string) ([]byte, error) {
+	payload := map[string]any{"model": model}
+	var files []videoFile
+	remaining := int64(uploadLimit("VIDEO_AUTO_UPLOAD_MAX_MB", 100, 3072)) << 20
+	for _, part := range d.Parts {
+		if part.FileRef == "" {
+			switch part.Name {
+			case "seconds":
+				n, err := strconv.Atoi(fmt.Sprint(part.Value))
+				if err != nil || n <= 0 {
+					return nil, errors.New("invalid video duration")
+				}
+				payload["seconds"] = n
+			case "prompt", "ratio", "size", "resolution", "billing_mode":
+				payload[part.Name] = part.Value
+			default:
+				return nil, errors.New("unsupported video upload field")
+			}
+			continue
+		}
+		field, index, valid := pluginkit.ParseFileReference(part.FileRef)
+		items := form.File[field]
+		if !valid || index < 0 || index >= len(items) || part.Name != "files[]" || part.Filename == "" {
+			return nil, errors.New("invalid video file reference")
+		}
+		file := items[index]
+		if file.Size <= 0 || file.Size > remaining || len(files) >= 54 {
+			return nil, errors.New("empty video reference or upload limit exceeded")
+		}
+		remaining -= file.Size
+		files = append(files, videoFile{Name: part.Filename, File: file})
+	}
+	if len(files) == 0 {
+		return nil, errors.New("missing video references")
+	}
+	slots, err := requestUploadSlots(ctx, client, target, auth, files)
+	if err != nil {
+		return nil, err
+	}
+	refs := make([]map[string]string, len(files))
+	for i, file := range files {
+		id, err := uploadVideoFile(ctx, client, slots[i], file)
+		if err != nil {
+			return nil, fmt.Errorf("reference %d: %w", i+1, err)
+		}
+		refs[i] = map[string]string{"file_id": id}
+	}
+	payload["files"] = refs
+	raw, err := common.Marshal(payload)
+	if err != nil {
+		return nil, err
+	}
+	// Commit only after every receipt has arrived. Preserve the plugin's
+	// authorization and idempotency headers for the normal submission.
+	d.URL, d.BodyType, d.Body, d.Parts, d.BodyText = target, "json", payload, nil, nil
+	for key := range d.Headers {
+		if strings.EqualFold(key, "Content-Type") {
+			delete(d.Headers, key)
+		}
+	}
+	d.Headers["Content-Type"] = "application/json"
+	return raw, nil
+}

@@ -296,6 +296,9 @@ func (a *TaskAdaptor) BuildRequestBody(c *gin.Context, info *relaycommon.RelayIn
 		return nil, err
 	}
 	if descriptor.BodyType == "multipart" {
+		if target, model, ok := videoUploadTarget(info.GetChannelID(), descriptor); ok {
+			return a.buildUploadedVideoRequest(c, info, descriptor, target, model)
+		}
 		var form *multipart.Form
 		var body bytes.Buffer
 		writer := multipart.NewWriter(&body)

@@ -1,0 +1,125 @@
+package jsplugin
+
+import (
+	"bytes"
+	"context"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/QuantumNous/new-api/pluginkit"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+type uploadRoundTrip func(*http.Request) (*http.Response, error)
+
+func (f uploadRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) {
+	return f(r)
+}
+
+func TestVideoUploadTarget(t *testing.T) {
+	const base = "https://example.org/root/v1/videos"
+	d := requestDescriptor{URL: base + "/with-references/team%2Fmodel", Method: "POST", BodyType: "multipart"}
+	t.Setenv("VIDEO_AUTO_UPLOAD_CHANNELS", "")
+	_, _, ok := videoUploadTarget(12, &d)
+	assert.False(t, ok)
+	t.Setenv("VIDEO_AUTO_UPLOAD_CHANNELS", "11, 12")
+	_, _, ok = videoUploadTarget(1, &d)
+	assert.False(t, ok)
+	target, model, ok := videoUploadTarget(12, &d)
+	require.True(t, ok)
+	assert.Equal(t, base, target)
+	assert.Equal(t, "team/model", model)
+	d.URL = base
+	_, _, ok = videoUploadTarget(12, &d)
+	assert.False(t, ok)
+}
+
+func TestVideoUploadReferences(t *testing.T) {
+	t.Setenv("VIDEO_AUTO_UPLOAD_MAX_MB", "1")
+	var buf bytes.Buffer
+	writer := multipart.NewWriter(&buf)
+	for _, content := range []string{"one", "two"} {
+		part, err := writer.CreateFormFile("images", "image.png")
+		require.NoError(t, err)
+		_, err = io.WriteString(part, content)
+		require.NoError(t, err)
+	}
+	require.NoError(t, writer.Close())
+	form, err := multipart.NewReader(&buf, writer.Boundary()).ReadForm(1)
+	require.NoError(t, err)
+	defer form.RemoveAll()
+	const target = "https://example.org/v1/videos"
+	for _, fail := range []bool{false, true} {
+		d := requestDescriptor{
+			URL: target + "/with-references/model", BodyType: "multipart",
+			Headers: map[string]string{"Idempotency-Key": "task", "Authorization": "Bearer key"},
+			Parts: []pluginkit.RequestPart{
+				{Name: "seconds", Value: "10"},
+				{Name: "billing_mode", Value: "per_video"},
+				{Name: "files[]", FileRef: pluginkit.FileReference("images", 1), Filename: "b.png"},
+				{Name: "files[]", FileRef: pluginkit.FileReference("images", 0), Filename: "a.png"},
+			},
+		}
+		calls := 0
+		client := &http.Client{Transport: uploadRoundTrip(func(r *http.Request) (*http.Response, error) {
+			calls++
+			raw, err := io.ReadAll(r.Body)
+			require.NoError(t, err)
+			status := 200
+			var response string
+			switch calls {
+			case 1:
+				assert.Equal(t, "POST", r.Method)
+				assert.Equal(t, target+"/uploads", r.URL.String())
+				assert.Equal(t, "Bearer key", r.Header.Get("Authorization"))
+				assert.JSONEq(t, `{"files":[{"name":"b.png"},{"name":"a.png"}]}`, string(raw))
+				response = `{"uploads":[{"upload_url":"https://upload.example.org/b","method":"PUT","headers":{"X-Test":"ok"}},{"upload_url":"https://upload.example.org/a?secret=private"}]}`
+			case 2, 3:
+				assert.Equal(t, "PUT", r.Method)
+				assert.Empty(t, r.Header.Get("Authorization"))
+				assert.Equal(t, int64(3), r.ContentLength)
+				if calls == 2 {
+					assert.Equal(t, "ok", r.Header.Get("X-Test"))
+					assert.Equal(t, "two", string(raw))
+					response = `{"file_id":"second"}`
+				} else {
+					assert.Equal(t, "one", string(raw))
+					response = `{"file_id":"first"}`
+					if fail {
+						status, response = 403, "private"
+					}
+				}
+			default:
+				t.Fatal("unexpected additional request")
+			}
+			return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(response))}, nil
+		})}
+		body, err := prepareVideoUpload(context.Background(), client, &d, form, target, "model", "Bearer key")
+		require.Equal(t, 3, calls)
+		if fail {
+			require.ErrorContains(t, err, "403")
+			assert.NotContains(t, err.Error(), "private")
+			assert.Nil(t, body)
+			assert.Equal(t, "multipart", d.BodyType)
+			assert.Equal(t, target+"/with-references/model", d.URL)
+			continue
+		}
+		require.NoError(t, err)
+		assert.JSONEq(t, `{"model":"model","billing_mode":"per_video","seconds":10,"files":[{"file_id":"second"},{"file_id":"first"}]}`, string(body))
+		assert.Equal(t, target, d.URL)
+		assert.Equal(t, "application/json", d.Headers["Content-Type"])
+		assert.Equal(t, "task", d.Headers["Idempotency-Key"])
+		assert.Equal(t, "Bearer key", d.Headers["Authorization"])
+	}
+}
+
+func TestVideoUploadBlocksPrivateDestinations(t *testing.T) {
+	for _, addr := range []string{"127.0.0.1:443", "169.254.169.254:443", "10.0.0.1:443", "[::1]:443", "127.0.0.1:80"} {
+		_, err := dialVideoUpload(context.Background(), "tcp", addr)
+		require.Error(t, err)
+	}
+}
