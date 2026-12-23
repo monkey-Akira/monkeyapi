@@ -48,6 +48,7 @@ import { ModelPerfBadge, type ModelPerfBadgeData } from './model-perf-badge'
 export interface ModelCardProps {
   model: PricingModel
   onClick: (modelName: string) => void
+  displayRatio?: number
   priceRate?: number
   usdExchangeRate?: number
   tokenUnit?: TokenUnit
@@ -80,6 +81,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
       now: billingTime === undefined ? undefined : new Date(billingTime),
       tokenUnit,
       showRechargePrice,
+      displayRatio: props.displayRatio,
       priceRate,
       usdExchangeRate,
       groupRatioMultiplier: getDynamicDisplayGroupRatio(
@@ -90,6 +92,7 @@ export const ModelCard = memo(function ModelCard(props: ModelCardProps) {
     [
       model,
       props.selectedGroup,
+      props.displayRatio,
       billingTime,
       tokenUnit,
       showRechargePrice,

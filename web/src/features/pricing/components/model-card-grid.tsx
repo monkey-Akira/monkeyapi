@@ -33,6 +33,7 @@ import type { ModelPerfBadgeData } from './model-perf-badge'
 export interface ModelCardGridProps {
   models: PricingModel[]
   onModelClick: (modelName: string) => void
+  displayRatio?: number
   priceRate?: number
   usdExchangeRate?: number
   tokenUnit?: TokenUnit
@@ -99,6 +100,7 @@ export const ModelCardGrid = memo(function ModelCardGrid(
             key={model.id ?? model.model_name}
             model={model}
             tokenUnit={tokenUnit}
+            displayRatio={props.displayRatio}
             priceRate={props.priceRate}
             usdExchangeRate={props.usdExchangeRate}
             showRechargePrice={props.showRechargePrice}

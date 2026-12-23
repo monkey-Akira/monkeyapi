@@ -41,6 +41,7 @@ export function CachedPriceCell(props: {
   const { t } = useTranslation()
   const {
     tokenUnit = DEFAULT_TOKEN_UNIT,
+    displayRatio,
     priceRate = 1,
     usdExchangeRate = 1,
     showRechargePrice = false,
@@ -58,6 +59,7 @@ export function CachedPriceCell(props: {
         now: billingTime === undefined ? undefined : new Date(billingTime),
         tokenUnit,
         showRechargePrice,
+        displayRatio,
         priceRate,
         usdExchangeRate,
         groupRatioMultiplier: getDynamicDisplayGroupRatio(model, selectedGroup),
@@ -68,6 +70,7 @@ export function CachedPriceCell(props: {
       model,
       tokenUnit,
       showRechargePrice,
+      displayRatio,
       priceRate,
       usdExchangeRate,
       selectedGroup,

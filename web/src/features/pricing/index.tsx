@@ -100,6 +100,7 @@ export function Pricing() {
     const ratioOptions = pricingDisplayRatios.map((ratio) => ({
       value: `ratio:${ratio}`,
       label: String(ratio),
+      displayRatio: ratio,
       priceRate: (usdExchangeRate * PRICING_RATIO_QUOTA_BASE) / ratio,
     }))
 
@@ -162,6 +163,7 @@ export function Pricing() {
         <ModelCardGrid
           models={filteredModels}
           onModelClick={handleModelClick}
+          displayRatio={activePriceDisplay.displayRatio}
           priceRate={activePriceRate}
           usdExchangeRate={usdExchangeRate}
           tokenUnit={tokenUnit}
@@ -174,6 +176,7 @@ export function Pricing() {
     return (
       <PricingTable
         models={filteredModels}
+        displayRatio={activePriceDisplay.displayRatio}
         priceRate={activePriceRate}
         usdExchangeRate={usdExchangeRate}
         tokenUnit={tokenUnit}
@@ -313,6 +316,7 @@ export function Pricing() {
                 >) || {}
               }
               autoGroups={autoGroups || []}
+              displayRatio={activePriceDisplay.displayRatio}
               priceRate={activePriceRate ?? 1}
               usdExchangeRate={usdExchangeRate ?? 1}
               tokenUnit={tokenUnit}

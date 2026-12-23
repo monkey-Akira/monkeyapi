@@ -142,6 +142,7 @@ export type TokenUnit = 'M' | 'K'
 export type PriceDisplayOption = {
   value: string
   label: string
+  displayRatio?: number
   priceRate?: number
 }
 export type PriceType =

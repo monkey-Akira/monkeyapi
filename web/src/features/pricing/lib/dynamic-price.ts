@@ -56,6 +56,7 @@ export type DynamicPriceOptions = {
   tokenUnit: TokenUnit
   showCurrencySymbol?: boolean
   showRechargePrice?: boolean
+  displayRatio?: number
   priceRate?: number
   usdExchangeRate?: number
   groupRatioMultiplier?: number
@@ -195,13 +196,13 @@ export function getDynamicDisplayGroupRatio(
   return getDisplayGroupRatio(model, selectedGroup)
 }
 
-function applyRechargeRate(
-  price: number,
-  showWithRecharge: boolean,
-  priceRate: number,
-  usdExchangeRate: number
-): number {
-  if (!showWithRecharge) return price
+function adjustTokenPrice(price: number, options: DynamicPriceOptions): number {
+  const { displayRatio, priceRate = 1, usdExchangeRate = 1 } = options
+  // Dynamic token coefficients are already unit prices, not legacy quota ratios.
+  if (displayRatio != null && Number.isFinite(displayRatio) && displayRatio > 0) {
+    return price / displayRatio
+  }
+  if (!options.showRechargePrice) return price
   return (price * priceRate) / usdExchangeRate
 }
 
@@ -210,17 +211,10 @@ export function formatDynamicUnitPrice(
   options: DynamicPriceOptions
 ): string {
   const groupRatio = options.groupRatioMultiplier ?? 1
-  const priceRate = options.priceRate ?? 1
-  const usdExchangeRate = options.usdExchangeRate ?? 1
   const priceUSD =
     (valuePerMillionTokens * groupRatio) /
     TOKEN_UNIT_DIVISORS[options.tokenUnit]
-  const displayPrice = applyRechargeRate(
-    priceUSD,
-    options.showRechargePrice ?? false,
-    priceRate,
-    usdExchangeRate
-  )
+  const displayPrice = adjustTokenPrice(priceUSD, options)
 
   return formatBillingCurrencyFromUSD(displayPrice, {
     showSymbol: options.showCurrencySymbol ?? true,
@@ -261,15 +255,10 @@ export function formatTaskExamplePrice(
   tokenTotal: number,
   options: DynamicPriceOptions
 ): string {
-  if (!options.showRechargePrice || tokenTotal === 0) {
+  if ((!options.showRechargePrice && options.displayRatio == null) || tokenTotal === 0) {
     return formatTaskUsageUnitPrice(total, options)
   }
-  const adjustedTokens = applyRechargeRate(
-    tokenTotal,
-    true,
-    options.priceRate ?? 1,
-    options.usdExchangeRate ?? 1
-  )
+  const adjustedTokens = adjustTokenPrice(tokenTotal, options)
   return formatTaskUsageUnitPrice(total - tokenTotal + adjustedTokens, options)
 }
 

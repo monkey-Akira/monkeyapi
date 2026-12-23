@@ -38,6 +38,7 @@ import type { PricingModel, TokenUnit } from '../types'
 
 export type ModelPriceCellOptions = {
   tokenUnit?: TokenUnit
+  displayRatio?: number
   priceRate?: number
   usdExchangeRate?: number
   showRechargePrice?: boolean
@@ -61,6 +62,7 @@ export function ModelPriceCell(props: {
   const dynamic = useMemo(
     () =>
       getDynamicPricingSummary(model, {
+        displayRatio: options.displayRatio,
         priceRate: options.priceRate,
         usdExchangeRate: options.usdExchangeRate,
         showRechargePrice: options.showRechargePrice,
@@ -77,6 +79,7 @@ export function ModelPriceCell(props: {
     [
       model,
       tokenUnit,
+      options.displayRatio,
       options.priceRate,
       options.usdExchangeRate,
       options.showRechargePrice,

@@ -34,6 +34,7 @@ import { usePricingColumns } from './pricing-columns'
 export interface PricingTableProps {
   models: PricingModel[]
   isLoading?: boolean
+  displayRatio?: number
   priceRate?: number
   usdExchangeRate?: number
   tokenUnit?: TokenUnit
@@ -47,6 +48,7 @@ export function PricingTable(props: PricingTableProps) {
   const {
     models,
     isLoading = false,
+    displayRatio,
     priceRate = 1,
     usdExchangeRate = 1,
     tokenUnit = DEFAULT_TOKEN_UNIT,
@@ -62,6 +64,7 @@ export function PricingTable(props: PricingTableProps) {
 
   const columns = usePricingColumns({
     tokenUnit,
+    displayRatio,
     priceRate,
     usdExchangeRate,
     showRechargePrice,

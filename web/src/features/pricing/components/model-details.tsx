@@ -650,6 +650,7 @@ function ModelHeader(props: { model: PricingModel }) {
 
 function PriceSection(props: {
   model: PricingModel
+  displayRatio?: number
   priceRate: number
   usdExchangeRate: number
   tokenUnit: TokenUnit
@@ -668,6 +669,7 @@ function PriceSection(props: {
         now: billingTime === undefined ? undefined : new Date(billingTime),
         tokenUnit: props.tokenUnit,
         showRechargePrice: props.showRechargePrice,
+        displayRatio: props.displayRatio,
         priceRate: props.priceRate,
         usdExchangeRate: props.usdExchangeRate,
         groupRatioMultiplier: 1,
@@ -678,6 +680,7 @@ function PriceSection(props: {
       props.model,
       props.tokenUnit,
       props.showRechargePrice,
+      props.displayRatio,
       props.priceRate,
       props.usdExchangeRate,
       billingTime,
@@ -1008,6 +1011,7 @@ type GroupPricingSectionProps = {
   groupRatio: Record<string, number>
   usableGroup: Record<string, { desc: string; ratio: number }>
   autoGroups: string[]
+  displayRatio?: number
   priceRate: number
   usdExchangeRate: number
   tokenUnit: TokenUnit
@@ -1199,6 +1203,7 @@ function ProviderGroupPricingSection(
       modelName: props.model.model_name,
       tokenUnit: props.tokenUnit,
       showRechargePrice,
+      displayRatio: props.displayRatio,
       priceRate: props.priceRate,
       usdExchangeRate: props.usdExchangeRate,
       groupRatioMultiplier: 1,
@@ -1213,6 +1218,7 @@ function ProviderGroupPricingSection(
             modelName: props.model.model_name,
             tokenUnit: props.tokenUnit,
             showRechargePrice,
+            displayRatio: props.displayRatio,
             priceRate: props.priceRate,
             usdExchangeRate: props.usdExchangeRate,
             groupRatioMultiplier: ratio,
@@ -1353,6 +1359,7 @@ function ProviderGroupPricingSection(
                             `≈ ${formatTaskExamplePrice(row.total, row.tokenTotal, {
                               tokenUnit: props.tokenUnit,
                               showRechargePrice,
+                              displayRatio: props.displayRatio,
                               priceRate: props.priceRate,
                               usdExchangeRate: props.usdExchangeRate,
                               groupRatioMultiplier: ratio,
@@ -1499,6 +1506,7 @@ export interface ModelDetailsContentProps {
   usableGroup: Record<string, { desc: string; ratio: number }>
   endpointMap: Record<string, { path?: string; method?: string }>
   autoGroups: string[]
+  displayRatio?: number
   priceRate: number
   usdExchangeRate: number
   tokenUnit: TokenUnit
@@ -1554,6 +1562,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
             {showBasePrices && (
               <PriceSection
                 model={baseModel}
+                displayRatio={props.displayRatio}
                 priceRate={props.priceRate}
                 usdExchangeRate={props.usdExchangeRate}
                 tokenUnit={props.tokenUnit}
@@ -1567,6 +1576,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
                 usageSchema={baseModel.billing_usage_schema}
                 taskPriceOptions={{
                   showRechargePrice,
+                  displayRatio: props.displayRatio,
                   priceRate: props.priceRate,
                   usdExchangeRate: props.usdExchangeRate,
                 }}
@@ -1577,6 +1587,7 @@ export function ModelDetailsContent(props: ModelDetailsContentProps) {
               groupRatio={props.groupRatio}
               usableGroup={props.usableGroup}
               autoGroups={props.autoGroups}
+              displayRatio={props.displayRatio}
               priceRate={props.priceRate}
               usdExchangeRate={props.usdExchangeRate}
               tokenUnit={props.tokenUnit}
@@ -1741,6 +1752,7 @@ export function ModelDetails() {
           groupRatio={groupRatio || {}}
           usableGroup={usableGroup || {}}
           autoGroups={autoGroups || []}
+          displayRatio={activeRatio ?? undefined}
           priceRate={activePriceRate ?? 1}
           usdExchangeRate={usdExchangeRate ?? 1}
           tokenUnit={tokenUnit}
