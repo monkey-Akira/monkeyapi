@@ -25,11 +25,26 @@ import { SearchProvider } from '@/context/search-provider'
 import { useEffect } from 'react'
 import { api } from '@/lib/api'
 import { getCookie } from '@/lib/cookies'
+import { formatQuotaWithCurrency, getCurrencyDisplay, getCurrencyLabel } from '@/lib/currency'
+import { parseQuotaFromDollars, quotaUnitsToDollars } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
 
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
+
+const lotteryMoney = {
+  parse: parseQuotaFromDollars,
+  display: quotaUnitsToDollars,
+  label: getCurrencyLabel,
+  config: getCurrencyDisplay,
+  format: (quota: number) =>
+    formatQuotaWithCurrency(quota, {
+      abbreviate: false,
+      digitsLarge: 2,
+      digitsSmall: 6,
+    }),
+}
 
 declare global {
   interface Window {
@@ -37,7 +52,8 @@ declare global {
       apiClient: typeof api,
       uid: number,
       isRoot: boolean,
-      updateQuota: (quota: number) => void
+      updateQuota: (quota: number) => void,
+      money: typeof lotteryMoney
     ) => () => void
   }
 }
@@ -53,12 +69,18 @@ export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
     if (!uid) return
     let dispose: (() => void) | undefined
     const script = document.createElement('script')
-    script.src = '/api/lottery/widget'
+    script.src = '/api/lottery/widget?v=2'
     script.onload = () => {
-      dispose = window.mountMonkeyLottery?.(api, uid, role === 100, (quota) => {
-        const auth = useAuthStore.getState().auth
-        if (auth.user?.id === uid) auth.setUser({ ...auth.user, quota })
-      })
+      dispose = window.mountMonkeyLottery?.(
+        api,
+        uid,
+        role === 100,
+        (quota) => {
+          const auth = useAuthStore.getState().auth
+          if (auth.user?.id === uid) auth.setUser({ ...auth.user, quota })
+        },
+        lotteryMoney
+      )
     }
     document.body.append(script)
     return () => {

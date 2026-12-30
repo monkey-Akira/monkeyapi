@@ -1,4 +1,5 @@
-window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
+window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
+  if (!money) return () => {}; // A cached console needs a reload before using the new units.
   const host = document.createElement("div");
   host.style.cssText =
     "position:fixed;inset:0 auto auto 0;width:0;height:0;z-index:9999";
@@ -34,7 +35,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
     strips = [...root.querySelectorAll(".strip")],
     btn = $(".spin"),
     lever = $(".lever"),
-    fmt = (n) => n.toLocaleString("zh-CN");
+    fmt = (n) => safe(money.format(n));
   let busy = false,
     current = [0, 1, 5, 2, 4];
   function icon(i) {
@@ -187,7 +188,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
           "</strong><span>" +
           patterns[i] +
           "</span><b>+" +
-          fmt(r.prizes[i]) +
+          fmt(r.prizes[i] * r.unit) +
           "</b></div>",
       )
       .reverse()
@@ -196,7 +197,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
       .map(
         (t) =>
           "<tr><td>" +
-          fmt(t.min) +
+          fmt(t.min * r.unit) +
           "</td><td>" +
           t.chances +
           "</td>" +
@@ -207,9 +208,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
     show(
       snapshot.rules.name,
       amounts +
-        '<div class="rules"><p>奖励直接到账。1 额度 = ' +
-        fmt(r.unit) +
-        ' 原始额度。图案无需相邻，按相同图案的最大个数判奖。</p><p>首次抽奖时按余额加历史消耗，减去累计签到和抽奖赠额确定本期档位。低于第二档起点仅获参与奖。</p><div style="overflow:auto"><table><thead><tr><th>起点</th><th>次数</th>' +
+        '<div class="rules"><p>奖励直接计入站内余额。图案无需相邻，按相同图案的最大个数判奖。</p><p>首次抽奖时按余额加历史消耗，减去累计签到和抽奖赠额确定本期档位。低于第二档起点仅获参与奖。</p><div style="overflow:auto"><table><thead><tr><th>起点</th><th>次数</th>' +
         names.map((n) => "<th>" + n + "</th>").join("") +
         "</tr></thead><tbody>" +
         odds +
@@ -235,7 +234,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
             " 次</span><b>" +
             names[w.prize] +
             "　+" +
-            fmt(w.award / snapshot.rules.unit) +
+            fmt(w.award) +
             "</b></div>",
         )
         .join("") || "<p>本期暂无记录</p>",
@@ -591,8 +590,8 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
         "</div><p>" +
         patterns[k] +
         '</p><div class="amount">+' +
-        fmt(win.award / snapshot.rules.unit) +
-        " 额度</div><p>已计入余额 · " +
+        fmt(win.award) +
+        "</div><p>已计入余额 · " +
         (snapshot.left ? "还可抽 " + snapshot.left + " 次" : "本期机会已用完") +
         "</p>",
     );
@@ -634,8 +633,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
 #result .rules table{font-size:12px}#result .rules th{color:#35433e}
 `;
   root.append(style);
-  let list = [],
-    unit = 1;
+  let list = [];
   const base = "/api/lottery/admin";
   const local = (seconds) => {
     const d = new Date(seconds * 1000);
@@ -650,7 +648,6 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
       starts: now,
       ends: now + 86400 * 3,
       popup: "once",
-      unit: 1,
       prizes: [10, 30, 50, 100, 500, 1000],
       leader_bonus: false,
       jackpot: 6000,
@@ -681,19 +678,30 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
     attr +
     ">";
   function edit(source) {
-    const r = source
-      ? { ...source, starts: draft().starts, ends: draft().ends }
-      : draft();
+    const r = draft();
+    const currency = JSON.stringify(money.config());
+    const step = money.config().meta.kind === "tokens" ? 'step="1"' : 'step="any"';
+    if (source) {
+      const legacy = source.version !== 2;
+      if (legacy && !confirm("旧版活动使用手动倍数。是否把原填写的数字直接作为本站余额金额？例如填写 10 将发放 " + money.format(money.parse(10)) + "。请核对全部奖励和门槛后再发布。")) return;
+      const amount = (n) => legacy ? n : money.display(n);
+      r.name = source.name;
+      r.popup = source.popup;
+      r.leader_bonus = source.leader_bonus;
+      r.jackpot = source.jackpot;
+      r.prizes = source.prizes.map(amount);
+      r.tiers = source.tiers.map((t) => ({ ...t, min: amount(t.min) }));
+    }
     $("#editor").innerHTML = `<form id="publish"><h3>发布新一期</h3>
  <div class="grid"><label>活动名称<input required id="name" maxlength="60" value="${safe(r.name)}"></label>
  <label>开始时间<input type="datetime-local" id="start" required value="${local(r.starts)}"></label>
  <label>结束时间<input type="datetime-local" id="end" required value="${local(r.ends)}"></label>
  <label>自动弹窗<select id="popup"><option value="daily">每天首次进入</option><option value="once">每期仅一次</option><option value="visit">每次进入</option><option value="off">仅悬浮入口</option></select></label></div>
  <p>时间按当前浏览器时区填写。发布后锁定本期规则。第一档仅参与奖，次数设为 0 可取消该档参与资格。</p>
- <div class="grid"><label>每单位原始额度${num("unit", r.unit, 'min="1"')}</label>${names.map((n, i) => "<label>" + n + num("v" + i, r.prizes[i], 'min="1"') + "</label>").join("")}</div>
- <p>填 1 与签到原始额度相同。本站每个基础计价单位为 ${fmt(unit)} 原始额度。档位起点和奖品均按此处填写的倍数换算。</p>
+ <div class="grid">${names.map((n, i) => "<label>" + n + num("v" + i, r.prizes[i], step) + "</label>").join("")}</div>
+ <p>奖励和档位起点按本站余额单位（${safe(money.label())}）填写。发布时锁定实际发放额度，切换显示单位不会改变已发布的奖励。</p>
  <div class="scroll"><table><thead><tr><th>起点（含）</th><th>次数</th>${names.map((n) => "<th>" + n + " %</th>").join("")}<th>合计</th></tr></thead><tbody>
- ${r.tiers.map((t, i) => "<tr><td>" + num("m" + i, t.min, i ? "" : "readonly") + "</td><td>" + num("c" + i, t.chances, 'max="1000"') + "</td>" + t.weights.map((w, j) => "<td>" + num("w" + i + j, w / 100, 'step="0.01" max="100" ' + (i ? "" : "readonly")) + "</td>").join("") + '<td id="sum' + i + '"></td></tr>').join("")}
+ ${r.tiers.map((t, i) => "<tr><td>" + num("m" + i, t.min, step + (i ? "" : " readonly")) + "</td><td>" + num("c" + i, t.chances, 'max="1000"') + "</td>" + t.weights.map((w, j) => "<td>" + num("w" + i + j, w / 100, 'step="0.01" max="100" ' + (i ? "" : "readonly")) + "</td>").join("") + '<td id="sum' + i + '"></td></tr>').join("")}
  </tbody></table></div>
  <p><input type="checkbox" id="leader" ${r.leader_bonus ? "checked" : ""}> 发布时消费第一名达到第二档后保底一等奖，特等奖概率 ${num("jackpot", r.jackpot / 100, 'max="100" step="0.01"')} %</p>
  <p id="cost"></p><button type="submit" class="primary">确认发布</button><button type="button" id="cancel">取消</button></form>`;
@@ -708,21 +716,17 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
         const sum = weights.reduce((a, b) => a + b, 0);
         $("#sum" + i).textContent = sum / 100 + "%";
         $("#sum" + i).style.color = sum === 10000 ? "green" : "red";
-        return { min: val("m" + i), chances: val("c" + i), weights };
+        return { min: money.parse(val("m" + i)), chances: val("c" + i), weights };
       });
-      const prizes = names.map((_, i) => val("v" + i));
-      $("#cost").textContent =
-        "单次参与奖 " +
-        fmt(prizes[0] * val("unit")) +
-        " 原始额度，单次特等奖 " +
-        fmt(prizes[5] * val("unit")) +
-        " 原始额度。";
+      const prizes = names.map((_, i) => money.parse(val("v" + i)));
+      $("#cost").textContent = names.map((n, i) => n + " " + money.format(prizes[i])).join("，") +
+        "。各档起点为 " + tiers.map((t) => money.format(t.min)).join("、") + "。";
       return {
         name: $("#name").value.trim(),
         starts: Date.parse($("#start").value) / 1000,
         ends: Date.parse($("#end").value) / 1000,
         popup: $("#popup").value,
-        unit: val("unit"),
+        version: 2,
         prizes,
         tiers,
         leader_bonus: $("#leader").checked,
@@ -733,6 +737,8 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
     collect();
     $("#publish").onsubmit = (e) => {
       e.preventDefault();
+      if (currency !== JSON.stringify(money.config()))
+        return alert("站点显示单位已变化，请重新打开抽奖管理后再发布");
       const rules = collect();
       if (
         !rules.name ||
@@ -744,17 +750,17 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
         rules.tiers.some(
           (t, i) =>
             t.weights.reduce((a, b) => a + b, 0) !== 10000 ||
-            (i && t.min <= rules.tiers[i - 1].min),
+            !Number.isSafeInteger(t.min) || (i && t.min <= rules.tiers[i - 1].min),
         )
       )
         return alert("请填写严格递增的档位起点，每档概率合计 100%");
       if (
         rules.prizes.some(
           (p, i) =>
-            !p || p * rules.unit > 2e9 || (i && p < rules.prizes[i - 1]),
+            !Number.isSafeInteger(p) || p <= 0 || (i && p < rules.prizes[i - 1]),
         )
       )
-        return alert("奖励须为递增正整数，单奖不超过 20 亿原始额度");
+        return alert("请按从小到大的顺序填写奖励，金额换算后须大于零且在支持范围内");
       if (
         confirm(
           "发布后用户可在活动期间抽奖，奖励直接增加真实余额。" +
@@ -772,7 +778,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
       id +
       " 期明细 · 第 " +
       page +
-      ' 页</h3><div class="scroll"><table><tr><th>用户 ID</th><th>第几次</th><th>奖项</th><th>原始额度</th><th>时间</th></tr>' +
+      ' 页</h3><div class="scroll"><table><tr><th>用户 ID</th><th>第几次</th><th>奖项</th><th>到账金额</th><th>时间</th></tr>' +
       rows
         .map(
           (w) =>
@@ -823,10 +829,9 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
     try {
       const data = await request(base);
       list = data.events;
-      unit = data.unit;
       const live = list.some((e) => e.current);
       $("#listing").innerHTML =
-        '<p>默认关闭。每期次数独立，暂停保留次数，结束后可复制再发布。</p><button class="primary" id="new">新建活动</button><div class="scroll"><table><tr><th>活动</th><th>状态</th><th>结束时间</th><th>人数 / 次数</th><th>发放原始额度</th><th>操作</th></tr>' +
+        '<p>默认关闭。每期次数独立，暂停保留次数，结束后可复制再发布。旧版活动沿用原金额，如需按本站余额单位发奖，请结束旧活动后复制并核对金额再发布。</p><button class="primary" id="new">新建活动</button><div class="scroll"><table><tr><th>活动</th><th>状态</th><th>结束时间</th><th>人数 / 次数</th><th>发放总额</th><th>操作</th></tr>' +
         list
           .map((e) => {
             const act = (a, text) =>
@@ -839,7 +844,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota) {
               "</button>";
             return (
               "<tr><td>" +
-              safe(e.rules.name) +
+              safe(e.rules.name) + (e.rules.version === 2 ? "" : "（旧版，沿用原金额）") +
               "</td><td>" +
               (!e.current
                 ? "已结束"

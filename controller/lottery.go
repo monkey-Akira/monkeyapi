@@ -64,7 +64,7 @@ func LotteryAdmin(c *gin.Context) {
 		common.ApiErrorMsg(c, "读取活动失败")
 		return
 	}
-	common.ApiSuccess(c, gin.H{"events": events, "unit": common.QuotaPerUnit})
+	common.ApiSuccess(c, gin.H{"events": events})
 }
 
 func LotteryManage(c *gin.Context) {
@@ -79,6 +79,10 @@ func LotteryManage(c *gin.Context) {
 	}
 	var err error
 	if req.Action == "publish" {
+		if req.Rules.Version != 2 || req.Rules.Unit != 0 {
+			common.ApiErrorMsg(c, "抽奖金额设置已更新，请刷新页面后重新发布")
+			return
+		}
 		err = model.PublishLottery(req.Rules)
 	} else {
 		err = model.SwitchLottery(req.ID, req.Action)

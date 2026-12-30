@@ -4,11 +4,13 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"math"
 	"math/big"
 	"strings"
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/logger"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -46,7 +48,8 @@ type LotteryRules struct {
 	Starts      int64         `json:"starts"`
 	Ends        int64         `json:"ends"`
 	Popup       string        `json:"popup"`
-	Unit        int64         `json:"unit"`
+	Version     int           `json:"version,omitempty"`
+	Unit        int64         `json:"unit"` // Legacy multiplier. New campaigns store converted quota directly.
 	Prizes      []int64       `json:"prizes"`
 	Tiers       []LotteryTier `json:"tiers"`
 	LeaderBonus bool          `json:"leader_bonus"`
@@ -60,16 +63,16 @@ func (r LotteryRules) validate() error {
 	if r.Popup != "daily" && r.Popup != "once" && r.Popup != "off" && r.Popup != "visit" {
 		return errors.New("请选择提醒频率")
 	}
-	if len(r.Tiers) != 6 || len(r.Prizes) != 6 || r.Jackpot < 0 || r.Jackpot > 10000 || r.Unit < 1 || r.Unit > 1000000000 {
+	if len(r.Tiers) != 6 || len(r.Prizes) != 6 || r.Jackpot < 0 || r.Jackpot > 10000 || r.Version != 2 || r.Unit != 1 {
 		return errors.New("请设置六档奖项及有效额度单位")
 	}
 	for i, v := range r.Prizes {
-		if v < 1 || v > 2000000000/r.Unit || i > 0 && v < r.Prizes[i-1] {
-			return errors.New("奖励须为递增的正整数，单次不超过 20 亿原始额度")
+		if v < 1 || v > 9007199254740991 || i > 0 && v < r.Prizes[i-1] {
+			return errors.New("请检查奖励金额和顺序")
 		}
 	}
 	for i, t := range r.Tiers {
-		if t.Min < 0 || t.Min > 9000000000000000/r.Unit || i == 0 && t.Min != 0 || i > 0 && t.Min <= r.Tiers[i-1].Min || t.Chances < 0 || t.Chances > 1000 || len(t.Weights) != 6 {
+		if t.Min < 0 || t.Min > 9007199254740991 || i == 0 && t.Min != 0 || i > 0 && t.Min <= r.Tiers[i-1].Min || t.Chances < 0 || t.Chances > 1000 || len(t.Weights) != 6 {
 			return fmt.Errorf("第 %d 档起点或次数无效", i+1)
 		}
 		sum := 0
@@ -87,6 +90,7 @@ func (r LotteryRules) validate() error {
 }
 
 func PublishLottery(r LotteryRules) error {
+	r.Unit = 1
 	if err := r.validate(); err != nil {
 		return err
 	}
@@ -231,7 +235,7 @@ func DrawLottery(uid, id, turn int) (LotteryState, error) {
 				continue
 			}
 			awarded = s.Rules.Prizes[k] * s.Rules.Unit
-			if int64(s.Balance)+awarded > 2147483647 {
+			if awarded <= 0 || int64(s.Balance) > math.MaxInt-awarded {
 				return errors.New("余额超过上限")
 			}
 			win := LotteryWin{EventID: id, UserID: uid, Turn: turn, Tier: tier, Prize: k, Award: awarded, CreatedAt: now}
@@ -254,7 +258,7 @@ func DrawLottery(uid, id, turn int) (LotteryState, error) {
 	})
 	if err == nil && awarded > 0 {
 		_ = cacheIncrUserQuota(uid, awarded)
-		RecordLog(uid, LogTypeSystem, common.NewMessage("Lottery #{{event}}, draw {{turn}} awarded {{amount}} raw quota", map[string]any{"event": id, "turn": turn, "amount": awarded}))
+		RecordLog(uid, LogTypeSystem, common.NewMessage("Lottery #{{event}}, draw {{turn}} awarded {{amount}}", map[string]any{"event": id, "turn": turn, "amount": logger.FormatQuota(int(awarded))}))
 	}
 	return s, err
 }

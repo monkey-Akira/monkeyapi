@@ -1,6 +1,7 @@
 {
   "translation": {
     "Lottery management": "抽奖管理",
+    "Lottery #{{event}}, draw {{turn}} awarded {{amount}}": "抽奖活动 #{{event}} 第 {{turn}} 次，获得 {{amount}}",
     "Lottery #{{event}}, draw {{turn}} awarded {{amount}} raw quota": "抽奖活动 #{{event}} 第 {{turn}} 次，获得 {{amount}} 原始额度",
     "Lottery management {{action}}": "抽奖管理 {{action}}",
     "Auto-disable threshold (calls per minute)": "自动停用阈值（次/分钟）",
