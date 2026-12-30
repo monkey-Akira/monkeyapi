@@ -22,6 +22,8 @@ import { SkipToMain } from '@/components/skip-to-main'
 import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
 import { LayoutProvider } from '@/context/layout-provider'
 import { SearchProvider } from '@/context/search-provider'
+import { useEffect } from 'react'
+import { api } from '@/lib/api'
 import { getCookie } from '@/lib/cookies'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth-store'
@@ -29,11 +31,43 @@ import { useAuthStore } from '@/stores/auth-store'
 import { AppHeader } from './app-header'
 import { AppSidebar } from './app-sidebar'
 
+declare global {
+  interface Window {
+    mountMonkeyLottery?: (
+      apiClient: typeof api,
+      uid: number,
+      isRoot: boolean,
+      updateQuota: (quota: number) => void
+    ) => () => void
+  }
+}
+
 type AuthenticatedLayoutProps = {
   children?: React.ReactNode
 }
 
 export function AuthenticatedLayout(props: AuthenticatedLayoutProps) {
+  const uid = useAuthStore((s) => s.auth.user?.id)
+  const role = useAuthStore((s) => s.auth.user?.role)
+  useEffect(() => {
+    if (!uid) return
+    let dispose: (() => void) | undefined
+    const script = document.createElement('script')
+    script.src = '/api/lottery/widget'
+    script.onload = () => {
+      dispose = window.mountMonkeyLottery?.(api, uid, role === 100, (quota) => {
+        const auth = useAuthStore.getState().auth
+        if (auth.user?.id === uid) auth.setUser({ ...auth.user, quota })
+      })
+    }
+    document.body.append(script)
+    return () => {
+      script.onload = null
+      script.remove()
+      dispose?.()
+    }
+  }, [uid, role])
+
   const defaultOpen = getCookie('sidebar_state') !== 'false'
   const signedIn = useAuthStore((s) => !!s.auth.user)
   // Unmount pages on sign-out, otherwise their queries refetch and toast "Session expired!" / "invalid access token"

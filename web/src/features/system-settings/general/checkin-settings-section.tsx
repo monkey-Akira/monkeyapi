@@ -29,6 +29,8 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
+import { useAuthStore } from '@/stores/auth-store'
+import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Switch } from '@/components/ui/switch'
 
@@ -48,6 +50,7 @@ export function CheckinSettingsSection({
   defaultValues: CheckinValues
 }) {
   const { t } = useTranslation()
+  const isRoot = useAuthStore((state) => state.auth.user?.role === 100)
   const updateOption = useUpdateOption()
 
   const form = useForm<CheckinValues>({
@@ -83,6 +86,15 @@ export function CheckinSettingsSection({
 
   return (
     <SettingsSection title={t('Check-in Settings')}>
+      {isRoot && (
+        <Button
+          type='button'
+          variant='outline'
+          onClick={() => window.dispatchEvent(new Event('lottery:manage'))}
+        >
+          {t('Lottery management')}
+        </Button>
+      )}
       <Form {...form}>
         <SettingsForm onSubmit={form.handleSubmit(onSubmit)} autoComplete='off'>
           <SettingsPageFormActions

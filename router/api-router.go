@@ -72,6 +72,9 @@ func SetApiRouter(router *gin.Engine) {
 		apiRouter.GET("/verify/methods", middleware.UserAuth(), middleware.DisableCache(), controller.GetVerificationMethods)
 		apiRouter.POST("/verify", middleware.UserAuth(), middleware.CriticalRateLimit(), middleware.UserCriticalRateLimit("security-verification"), middleware.DisableCache(), controller.UniversalVerify)
 
+		apiRouter.GET("/lottery/widget", controller.LotteryScript)
+		apiRouter.GET("/lottery/admin", middleware.RootAuth(), controller.LotteryAdmin)
+		apiRouter.POST("/lottery/admin", middleware.RootAuth(), controller.LotteryManage)
 		userRoute := apiRouter.Group("/user")
 		{
 			userRoute.POST("/auth/refresh", middleware.SessionCookieOriginGuard(), middleware.CriticalRateLimit(), middleware.DisableCache(), controller.RefreshAuth)
@@ -148,6 +151,8 @@ func SetApiRouter(router *gin.Engine) {
 				selfRoute.POST("/2fa/backup_codes", middleware.DisableCache(), controller.RegenerateBackupCodes)
 
 				// Check-in routes
+				selfRoute.GET("/lottery", controller.LotteryStatus)
+				selfRoute.POST("/lottery", controller.LotteryDraw)
 				selfRoute.GET("/checkin", controller.GetCheckinStatus)
 				selfRoute.POST("/checkin", controller.DoCheckin)
 
