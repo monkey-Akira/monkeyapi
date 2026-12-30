@@ -7,7 +7,9 @@ import (
 	"mime/multipart"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/QuantumNous/new-api/pluginkit"
 	"github.com/stretchr/testify/assert"
@@ -68,6 +70,7 @@ func TestVideoUploadChannelMarker(t *testing.T) {
 }
 
 func TestVideoUploadReferences(t *testing.T) {
+	t.Setenv("VIDEO_AUTO_UPLOAD_FILE_CONCURRENCY", "3")
 	t.Setenv("VIDEO_AUTO_UPLOAD_MAX_MB", "1")
 	var buf bytes.Buffer
 	writer := multipart.NewWriter(&buf)
@@ -93,29 +96,43 @@ func TestVideoUploadReferences(t *testing.T) {
 				{Name: "files[]", FileRef: pluginkit.FileReference("images", 0), Filename: "a.png"},
 			},
 		}
-		calls := 0
+		var calls atomic.Int32
+		both := make(chan struct{}, 2)
+		started := make(chan struct{})
 		client := &http.Client{Transport: uploadRoundTrip(func(r *http.Request) (*http.Response, error) {
-			calls++
+			calls.Add(1)
 			raw, err := io.ReadAll(r.Body)
-			require.NoError(t, err)
+			assert.NoError(t, err)
 			status := 200
 			var response string
-			switch calls {
-			case 1:
+			switch r.Method {
+			case "POST":
 				assert.Equal(t, "POST", r.Method)
 				assert.Equal(t, target+"/uploads", r.URL.String())
 				assert.Equal(t, "Bearer key", r.Header.Get("Authorization"))
 				assert.JSONEq(t, `{"files":[{"name":"b.png"},{"name":"a.png"}]}`, string(raw))
 				response = `{"uploads":[{"upload_url":"https://upload.example.org/b","method":"PUT","headers":{"X-Test":"ok"}},{"upload_url":"https://upload.example.org/a?secret=private"}]}`
-			case 2, 3:
+			case "PUT":
 				assert.Equal(t, "PUT", r.Method)
 				assert.Empty(t, r.Header.Get("Authorization"))
 				assert.Equal(t, int64(3), r.ContentLength)
-				if calls == 2 {
+				if r.URL.Path == "/b" {
+					close(started)
+					select {
+					case <-both:
+					case <-time.After(3 * time.Second):
+						t.Error("expected overlapping reference uploads")
+					}
 					assert.Equal(t, "ok", r.Header.Get("X-Test"))
 					assert.Equal(t, "two", string(raw))
 					response = `{"file_id":"second"}`
 				} else {
+					select {
+					case <-started:
+					case <-time.After(3 * time.Second):
+						t.Error("second worker missing")
+					}
+					both <- struct{}{}
 					assert.Equal(t, "one", string(raw))
 					response = `{"file_id":"first"}`
 					if fail {
@@ -123,12 +140,12 @@ func TestVideoUploadReferences(t *testing.T) {
 					}
 				}
 			default:
-				t.Fatal("unexpected additional request")
+				t.Error("unexpected additional request")
 			}
 			return &http.Response{StatusCode: status, Body: io.NopCloser(strings.NewReader(response))}, nil
 		})}
 		body, err := prepareVideoUpload(context.Background(), client, &d, form, target, "model", "Bearer key")
-		require.Equal(t, 3, calls)
+		require.Equal(t, int32(3), calls.Load())
 		if fail {
 			require.ErrorContains(t, err, "403")
 			assert.NotContains(t, err.Error(), "private")

@@ -16,9 +16,11 @@ import (
 	"time"
 
 	"github.com/QuantumNous/new-api/common"
+	"github.com/QuantumNous/new-api/logger"
 	"github.com/QuantumNous/new-api/pluginkit"
 	relaycommon "github.com/QuantumNous/new-api/relay/common"
 	"github.com/gin-gonic/gin"
+	"golang.org/x/sync/errgroup"
 )
 
 func uploadLimit(key string, fallback, max int) int {
@@ -237,23 +239,32 @@ func (a *TaskAdaptor) buildUploadedVideoRequest(c *gin.Context, info *relaycommo
 			auth = v
 		}
 	}
-	ctx, cancel := context.WithTimeout(c.Request.Context(), time.Duration(uploadLimit("VIDEO_AUTO_UPLOAD_TIMEOUT", 180, 3600))*time.Second)
+	started := time.Now()
+	ctx, cancel := context.WithTimeout(c.Request.Context(), time.Duration(uploadLimit("VIDEO_AUTO_UPLOAD_TIMEOUT", 600, 3600))*time.Second)
 	defer cancel()
 	select {
 	case videoUploads <- struct{}{}:
 		defer func() { <-videoUploads }()
 	case <-ctx.Done():
-		return nil, errors.New("video upload queue timed out")
+		logger.LogWarn(c, common.LogText("video upload queue stopped after %d ms: %v", time.Since(started).Milliseconds(), ctx.Err()))
+		return nil, fmt.Errorf("video upload queue stopped: %w", ctx.Err())
 	}
+	queued := time.Since(started).Milliseconds()
 	form, err := common.ParseMultipartFormReusable(c)
 	if err != nil {
+		logger.LogWarn(c, common.LogText("cannot read video reference form"))
 		return nil, errors.New("cannot read video reference form")
 	}
 	defer form.RemoveAll()
 	body, err := prepareVideoUpload(ctx, videoUploadClient, d, form, target, model, auth)
 	if err != nil {
+		if ctx.Err() != nil {
+			err = fmt.Errorf("video upload stopped: %v: %w", err, ctx.Err())
+		}
+		logger.LogWarn(c, common.LogText("video upload failed after %d ms (queue %d ms): %v", time.Since(started).Milliseconds(), queued, err))
 		return nil, err
 	}
+	logger.LogInfo(c, common.LogText("video upload completed in %d ms (queue %d ms)", time.Since(started).Milliseconds(), queued))
 	a.multipartContentType = ""
 	return bytes.NewReader(body), nil
 }
@@ -295,15 +306,34 @@ func prepareVideoUpload(ctx context.Context, client *http.Client, d *requestDesc
 	}
 	slots, err := requestUploadSlots(ctx, client, target, auth, files)
 	if err != nil {
+		return nil, fmt.Errorf("video upload slots: %w", err)
+	}
+	// Each worker writes its original index. Join before releasing multipart files.
+	refs := make([]map[string]string, len(files))
+	group, uploadCtx := errgroup.WithContext(ctx)
+	// VIDEO_AUTO_UPLOAD_CONCURRENCY limits tasks. This limit applies per task.
+	group.SetLimit(uploadLimit("VIDEO_AUTO_UPLOAD_FILE_CONCURRENCY", 3, 10))
+	for i, file := range files {
+		if uploadCtx.Err() != nil {
+			break
+		}
+		group.Go(func() error {
+			if err := uploadCtx.Err(); err != nil {
+				return err
+			}
+			id, err := uploadVideoFile(uploadCtx, client, slots[i], file)
+			if err != nil {
+				return fmt.Errorf("reference %d: %w", i+1, err)
+			}
+			refs[i] = map[string]string{"file_id": id}
+			return nil
+		})
+	}
+	if err := group.Wait(); err != nil {
 		return nil, err
 	}
-	refs := make([]map[string]string, len(files))
-	for i, file := range files {
-		id, err := uploadVideoFile(ctx, client, slots[i], file)
-		if err != nil {
-			return nil, fmt.Errorf("reference %d: %w", i+1, err)
-		}
-		refs[i] = map[string]string{"file_id": id}
+	if err := ctx.Err(); err != nil {
+		return nil, err
 	}
 	payload["files"] = refs
 	raw, err := common.Marshal(payload)
