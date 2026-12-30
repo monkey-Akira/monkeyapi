@@ -31,28 +31,40 @@ func uploadLimit(key string, fallback, max int) int {
 
 var videoUploads = make(chan struct{}, uploadLimit("VIDEO_AUTO_UPLOAD_CONCURRENCY", 2, 64))
 
-// Only the final hop produces /with-references/{model}. The relay hop
-// posts to /v1/videos and must keep the original multipart files.
-func videoUploadTarget(id int, d *requestDescriptor) (string, string, bool) {
-	if id <= 0 || d.Method != "POST" || d.BodyType != "multipart" {
-		return "", "", false
+// Use the configured channel URL, since the plugin strips /mv-files before submission.
+// Existing channel IDs remain an independent opt-in for unmarked configurations.
+func videoUploadEnabled(id int, channelBase string) bool {
+	base, err := url.Parse(strings.TrimSpace(channelBase))
+	if err == nil && base.Scheme == "https" && base.Host != "" && base.User == nil && base.RawQuery == "" && base.Fragment == "" {
+		path := strings.TrimRight(base.EscapedPath(), "/")
+		if strings.EqualFold(path[strings.LastIndexByte(path, '/')+1:], "mv-files") {
+			return true
+		}
 	}
 	for _, item := range strings.Split(os.Getenv("VIDEO_AUTO_UPLOAD_CHANNELS"), ",") {
-		if strings.TrimSpace(item) != strconv.Itoa(id) {
-			continue
+		if strings.TrimSpace(item) == strconv.Itoa(id) {
+			return true
 		}
-		u, err := url.Parse(d.URL)
-		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-			break
-		}
-		prefix, suffix, ok := strings.Cut(u.EscapedPath(), "/v1/videos/with-references/")
-		model, err := url.PathUnescape(suffix)
-		if !ok || err != nil || model == "" || strings.Contains(suffix, "/") {
-			break
-		}
-		return u.Scheme + "://" + u.Host + prefix + "/v1/videos", model, true
 	}
-	return "", "", false
+	return false
+}
+
+// Only the final hop produces /with-references/{model}. The relay hop
+// posts to /v1/videos and must keep the original multipart files.
+func videoUploadTarget(id int, channelBase string, d *requestDescriptor) (string, string, bool) {
+	if id <= 0 || d.Method != "POST" || d.BodyType != "multipart" || !videoUploadEnabled(id, channelBase) {
+		return "", "", false
+	}
+	u, err := url.Parse(d.URL)
+	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+		return "", "", false
+	}
+	prefix, suffix, ok := strings.Cut(u.EscapedPath(), "/v1/videos/with-references/")
+	model, err := url.PathUnescape(suffix)
+	if !ok || err != nil || model == "" || strings.Contains(suffix, "/") {
+		return "", "", false
+	}
+	return u.Scheme + "://" + u.Host + prefix + "/v1/videos", model, true
 }
 
 type videoSlot struct {
