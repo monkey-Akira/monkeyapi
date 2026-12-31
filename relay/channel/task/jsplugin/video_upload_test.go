@@ -51,46 +51,40 @@ func TestVideoUploadTarget(t *testing.T) {
 	const base = "https://example.org/root/v1/videos"
 	d := requestDescriptor{URL: base + "/with-references/team%2Fmodel", Method: "POST", BodyType: "multipart"}
 	t.Setenv("VIDEO_AUTO_UPLOAD_CHANNELS", "")
-	_, _, ok := videoUploadTarget(12, "https://example.org/root", &d)
+	_, _, ok := videoUploadTarget(12, &d)
 	assert.False(t, ok)
 	t.Setenv("VIDEO_AUTO_UPLOAD_CHANNELS", "11, 12")
-	_, _, ok = videoUploadTarget(1, "https://example.org/root", &d)
+	_, _, ok = videoUploadTarget(1, &d)
 	assert.False(t, ok)
-	target, model, ok := videoUploadTarget(12, "https://example.org/root", &d)
+	target, model, ok := videoUploadTarget(12, &d)
 	require.True(t, ok)
 	assert.Equal(t, base, target)
 	assert.Equal(t, "team/model", model)
 	d.URL = base
-	_, _, ok = videoUploadTarget(12, "https://example.org/root", &d)
+	_, _, ok = videoUploadTarget(12, &d)
 	assert.False(t, ok)
 }
 
-func TestVideoUploadChannelMarker(t *testing.T) {
-	const root = "https://example.org/root"
-	const endpoint = root + "/v1/videos"
-	d := requestDescriptor{URL: endpoint + "/with-references/team%2Fmodel", Method: "POST", BodyType: "multipart"}
-	for _, ids := range []string{"", "11,12"} {
+func TestVideoUploadRequiresListedChannel(t *testing.T) {
+	// The plugin strips /mv-files before passing the final URL to the adaptor.
+	const endpoint = "https://example.org/root/v1/videos"
+	d := requestDescriptor{URL: endpoint + "/with-references/model", Method: "POST", BodyType: "multipart"}
+	for _, ids := range []string{"", "11,12", "149,490"} {
 		t.Setenv("VIDEO_AUTO_UPLOAD_CHANNELS", ids)
-		for _, suffix := range []string{"/mv-files", "/MV-FILES/"} {
-			target, model, ok := videoUploadTarget(99, root+suffix, &d)
-			require.True(t, ok)
-			assert.Equal(t, endpoint, target)
-			assert.Equal(t, "team/model", model)
-		}
-		for _, suffix := range []string{"", "/mv-relay", "/mv-arrays", "/mv-content", "/mv-files/other", "/other-mv-files", "?x=/mv-files"} {
-			_, _, ok := videoUploadTarget(99, root+suffix, &d)
-			assert.False(t, ok, suffix)
-		}
+		_, _, ok := videoUploadTarget(49, &d)
+		assert.False(t, ok, ids)
 	}
-	const marked = root + "/mv-files"
-	_, _, ok := videoUploadTarget(0, marked, &d)
+	t.Setenv("VIDEO_AUTO_UPLOAD_CHANNELS", "0, 49")
+	_, _, ok := videoUploadTarget(49, &d)
+	require.True(t, ok)
+	_, _, ok = videoUploadTarget(0, &d)
 	assert.False(t, ok)
 	d.BodyType = "json"
-	_, _, ok = videoUploadTarget(99, marked, &d)
+	_, _, ok = videoUploadTarget(49, &d)
 	assert.False(t, ok)
 	d.BodyType = "multipart"
-	d.URL = endpoint
-	_, _, ok = videoUploadTarget(99, marked, &d)
+	d.Method = "GET"
+	_, _, ok = videoUploadTarget(49, &d)
 	assert.False(t, ok)
 }
 

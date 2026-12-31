@@ -34,44 +34,28 @@ func uploadLimit(key string, fallback, max int) int {
 
 var videoUploads = make(chan struct{}, uploadLimit("VIDEO_AUTO_UPLOAD_CONCURRENCY", 2, 64))
 
-// Use the configured channel URL, since the plugin strips /mv-files before submission.
-// Existing channel IDs remain an independent opt-in for unmarked configurations.
-func videoUploadEnabled(id int, channelBase string) bool {
-	base, err := url.Parse(strings.TrimSpace(channelBase))
-	if err == nil && base.Scheme == "https" && base.Host != "" && base.User == nil && base.RawQuery == "" && base.Fragment == "" {
-		path := strings.TrimRight(base.EscapedPath(), "/")
-		if strings.EqualFold(path[strings.LastIndexByte(path, '/')+1:], "mv-files") {
-			return true
-		}
-	}
-	return videoUploadListed(id)
-}
-
-func videoUploadListed(id int) bool {
-	for _, item := range strings.Split(os.Getenv("VIDEO_AUTO_UPLOAD_CHANNELS"), ",") {
-		if strings.TrimSpace(item) == strconv.Itoa(id) {
-			return true
-		}
-	}
-	return false
-}
-
 // Only the final hop produces /with-references/{model}. The relay hop
 // posts to /v1/videos and must keep the original multipart files.
-func videoUploadTarget(id int, channelBase string, d *requestDescriptor) (string, string, bool) {
-	if id <= 0 || d.Method != "POST" || d.BodyType != "multipart" || !videoUploadEnabled(id, channelBase) {
+func videoUploadTarget(id int, d *requestDescriptor) (string, string, bool) {
+	if id <= 0 || d.Method != "POST" || d.BodyType != "multipart" {
 		return "", "", false
 	}
-	u, err := url.Parse(d.URL)
-	if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
-		return "", "", false
+	for _, item := range strings.Split(os.Getenv("VIDEO_AUTO_UPLOAD_CHANNELS"), ",") {
+		if strings.TrimSpace(item) != strconv.Itoa(id) {
+			continue
+		}
+		u, err := url.Parse(d.URL)
+		if err != nil || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			break
+		}
+		prefix, suffix, ok := strings.Cut(u.EscapedPath(), "/v1/videos/with-references/")
+		model, err := url.PathUnescape(suffix)
+		if !ok || err != nil || model == "" || strings.Contains(suffix, "/") {
+			break
+		}
+		return u.Scheme + "://" + u.Host + prefix + "/v1/videos", model, true
 	}
-	prefix, suffix, ok := strings.Cut(u.EscapedPath(), "/v1/videos/with-references/")
-	model, err := url.PathUnescape(suffix)
-	if !ok || err != nil || model == "" || strings.Contains(suffix, "/") {
-		return "", "", false
-	}
-	return u.Scheme + "://" + u.Host + prefix + "/v1/videos", model, true
+	return "", "", false
 }
 
 type videoSlot struct {
@@ -311,11 +295,7 @@ func (a *TaskAdaptor) buildUploadedVideoRequest(c *gin.Context, info *relaycommo
 		return nil, errors.New("cannot read video reference form")
 	}
 	defer form.RemoveAll()
-	// Distinguish previously enabled channels from those added by /mv-files.
-	source := "marker_only"
-	if videoUploadListed(info.GetChannelID()) {
-		source = "channel_list"
-	}
+	const source = "channel_list"
 	logger.LogInfo(c, common.LogText("video upload start channel=%d attempt=%d source=%s active_tasks=%d queue_ms=%d",
 		info.GetChannelID(), info.RetryIndex+1, source, len(videoUploads), queued))
 	body, err := prepareVideoUpload(ctx, videoUploadClient, d, form, target, model, auth)
