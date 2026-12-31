@@ -53,7 +53,7 @@ dialog{color:#153532;background:#fffcf2;border:0;border-radius:24px;padding:26px
 <div class="cab" id="cab"><div class="panel"><div class="reels" id="reels"></div></div><div id="hint" aria-live="polite">五格凑齐，猴子掏底！</div><button id="go">猴子，分香蕉！</button><div id="win" role="status" hidden></div></div>
 <svg class="mascot" viewBox="0 0 200 160"><use href="#ape" x="14" y="5" width="172" height="149"/><path d="M61 36L45 6 69 15 78 0 93 16 113 5 104 35Z" fill="url(#gold)" stroke="#74320c" stroke-width="3" transform="rotate(-14 79 20)"/><path fill="#fd5040" d="M75 22L80 14 86 22 80 29Z"/></svg>
 <div class="sign"><svg width="100%" height="100%" viewBox="0 0 516 128"><path id="plate" d="M6 31Q250 -20 510 25L488 69 505 110Q253 90 14 118L30 76Z" fill="url(#red)" stroke="#803406" stroke-width="12" stroke-linejoin="round"/><use href="#plate" style="stroke:none"/><path d="M6 31Q250 -20 510 25L488 69 505 110Q253 90 14 118L30 76Z" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/><g fill="#fff7a9"><path id="spark" d="M60 42L65 62 81 67 65 72 60 91 55 72 39 67 55 62Z"/><use href="#spark" x="394"/></g></svg><div id="title">猴山分香蕉大会</div></div>
-<div class="foot"><span id="left"></span><button id="records">我的记录</button></div></div>
+<div class="foot"><button id="rules">奖项说明</button><span id="left"></span><button id="records">我的记录</button></div></div>
 </dialog><dialog id="info"><button class="x" aria-label="关闭">×</button><h2 id="heading"></h2><div id="history"></div></dialog>`;
 
   const names=["参与奖","四等奖","三等奖","二等奖","一等奖","特等奖"];
@@ -110,7 +110,7 @@ dialog{color:#153532;background:#fffcf2;border:0;border-radius:24px;padding:26px
     btn.disabled=busy||!left;
     lever.setAttribute("aria-disabled",String(btn.disabled));
     lever.setAttribute("tabindex",btn.disabled?"-1":"0");
-    for(const id of ["#close","#records"])$(id).disabled=busy;
+    for(const id of ["#close","#records","#rules"])$(id).disabled=busy;
   }
   function openEvent() {
     if (
@@ -188,6 +188,18 @@ dialog{color:#153532;background:#fffcf2;border:0;border-radius:24px;padding:26px
   });
   eventBox.addEventListener("close",()=>{if(!eventBox.open)machine.stop();render()});
 
+  $("#rules").onclick = () => {
+    const r = snapshot.rules;
+    const patterns = ["各不相同", "一对", "两对", "三个相同", "四个相同", "五个相同"];
+    const amounts = names
+      .map((name, i) =>
+        '<div class="line"><strong>' + name + "</strong><span>" +
+        patterns[i] + "</span><b>+" + fmt(r.prizes[i] * r.unit) + "</b></div>",
+      )
+      .reverse()
+      .join("");
+    show("奖项说明", amounts + "<p>奖励直接计入站内余额。相同图案无需相邻。</p>");
+  };
   $("#records").onclick = () =>
     show(
       "本期记录",

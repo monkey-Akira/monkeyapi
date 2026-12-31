@@ -28,6 +28,7 @@ func lotteryPlayerState(s *model.LotteryState) gin.H {
 		"rules": gin.H{
 			"name": r.Name, "popup": r.Popup, "shape": r.Shape,
 			"speed": r.Speed, "fireworks": r.Fireworks,
+			"prizes": r.Prizes, "unit": r.Unit,
 		},
 	}
 }
