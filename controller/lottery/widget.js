@@ -53,11 +53,10 @@ dialog{color:#153532;background:#fffcf2;border:0;border-radius:24px;padding:26px
 <div class="cab" id="cab"><div class="panel"><div class="reels" id="reels"></div></div><div id="hint" aria-live="polite">五格凑齐，猴子掏底！</div><button id="go">猴子，分香蕉！</button><div id="win" role="status" hidden></div></div>
 <svg class="mascot" viewBox="0 0 200 160"><use href="#ape" x="14" y="5" width="172" height="149"/><path d="M61 36L45 6 69 15 78 0 93 16 113 5 104 35Z" fill="url(#gold)" stroke="#74320c" stroke-width="3" transform="rotate(-14 79 20)"/><path fill="#fd5040" d="M75 22L80 14 86 22 80 29Z"/></svg>
 <div class="sign"><svg width="100%" height="100%" viewBox="0 0 516 128"><path id="plate" d="M6 31Q250 -20 510 25L488 69 505 110Q253 90 14 118L30 76Z" fill="url(#red)" stroke="#803406" stroke-width="12" stroke-linejoin="round"/><use href="#plate" style="stroke:none"/><path d="M6 31Q250 -20 510 25L488 69 505 110Q253 90 14 118L30 76Z" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/><g fill="#fff7a9"><path id="spark" d="M60 42L65 62 81 67 65 72 60 91 55 72 39 67 55 62Z"/><use href="#spark" x="394"/></g></svg><div id="title">猴山分香蕉大会</div></div>
-<div class="foot"><button id="rules">奖项说明</button><span id="left"></span><button id="records">我的记录</button></div></div>
+<div class="foot"><span id="left"></span><button id="records">我的记录</button></div></div>
 </dialog><dialog id="info"><button class="x" aria-label="关闭">×</button><h2 id="heading"></h2><div id="history"></div></dialog>`;
 
   const names=["参与奖","四等奖","三等奖","二等奖","一等奖","特等奖"];
-  const patterns=["各不相同","一对","两对","三个相同","四个相同","五个相同"];
   const $=s=>root.querySelector(s),fmt=n=>safe(money.format(n));
   const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
   let busy=false;
@@ -111,7 +110,7 @@ dialog{color:#153532;background:#fffcf2;border:0;border-radius:24px;padding:26px
     btn.disabled=busy||!left;
     lever.setAttribute("aria-disabled",String(btn.disabled));
     lever.setAttribute("tabindex",btn.disabled?"-1":"0");
-    for(const id of ["#close","#records","#rules"])$(id).disabled=busy;
+    for(const id of ["#close","#records"])$(id).disabled=busy;
   }
   function openEvent() {
     if (
@@ -189,51 +188,6 @@ dialog{color:#153532;background:#fffcf2;border:0;border-radius:24px;padding:26px
   });
   eventBox.addEventListener("close",()=>{if(!eventBox.open)machine.stop();render()});
 
-  $("#rules").onclick = () => {
-    const r = snapshot.rules;
-    const amounts = names
-      .map(
-        (name, i) =>
-          '<div class="line"><strong>' +
-          name +
-          "</strong><span>" +
-          patterns[i] +
-          "</span><b>+" +
-          fmt(r.prizes[i] * r.unit) +
-          "</b></div>",
-      )
-      .reverse()
-      .join("");
-    const odds = r.tiers
-      .map(
-        (t) =>
-          "<tr><td>" +
-          fmt(t.min * r.unit) +
-          "</td><td>" +
-          t.chances +
-          "</td>" +
-          t.weights.map((w) => "<td>" + w / 100 + "%</td>").join("") +
-          "</tr>",
-      )
-      .join("");
-    show(
-      snapshot.rules.name,
-      amounts +
-        '<div class="rules"><p>奖励直接计入站内余额。图案无需相邻，一对和两对分开奖励。</p><p>首次抽奖时按余额加历史消耗，减去累计签到和抽奖赠额确定本期档位。低于第二档起点仅获参与奖。</p><div style="overflow:auto"><table><thead><tr><th>起点</th><th>次数</th>' +
-        names.map((n) => "<th>" + n + "</th>").join("") +
-        "</tr></thead><tbody>" +
-        odds +
-        "</tbody></table></div>" +
-        (r.leader_bonus
-          ? "<p>发布时累计消耗最高的有效账户达到第二档后，特等奖概率 " +
-            r.jackpot / 100 +
-            "%，其余为一等奖。并列时取用户编号最小者。</p>"
-          : "") +
-        "<p>活动截止 " +
-        new Date(r.ends * 1000).toLocaleString() +
-        "</p></div>",
-    );
-  };
   $("#records").onclick = () =>
     show(
       "本期记录",
@@ -464,10 +418,9 @@ if(done<5)return requestAnimationFrame(spin);
 #manager input[type=number]{width:105px}#manager td input[type=number]{width:81px}#manager td:first-child input[type=number]{width:120px}
 #manager .scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left;font-size:13px}td,th{padding:6px;border-bottom:1px solid #dce6e1}th{background:#eff5f2}
 #manager .top{display:flex;align-items:center;justify-content:space-between}#manager #err{color:#aa2812}
-#result .rules table{font-size:12px}#result .rules th{color:#35433e}
 `;
   root.append(style);
-  let list = [];
+  let list = [], defaults;
   const base = "/api/lottery/admin";
   const local = (seconds) => {
     const d = new Date(seconds * 1000);
@@ -478,25 +431,11 @@ if(done<5)return requestAnimationFrame(spin);
   function draft() {
     const now = Math.floor(Date.now() / 1000);
     return {
+      ...defaults,
       name: "猴山分香蕉大会",
       starts: now,
       ends: now + 86400 * 3,
       popup: "once",
-      prizes: [10, 30, 50, 100, 500, 1000],
-      leader_bonus: false,
-      jackpot: 6000,
-      tiers: [
-        [10000, 0, 0, 0, 0, 0],
-        [7000, 2000, 700, 200, 90, 10],
-        [4500, 2500, 1500, 1000, 400, 100],
-        [1500, 2000, 2500, 2000, 1500, 500],
-        [0, 500, 1500, 3000, 3500, 1500],
-        [0, 0, 0, 0, 7000, 3000],
-      ].map((weights, i) => ({
-        weights,
-        min: [0, 3000, 10000, 50000, 200000, 1000000][i],
-        chances: [1, 2, 3, 5, 8, 10][i],
-      })),
     };
   }
   const num = (id, value, attr = "") =>
@@ -686,6 +625,7 @@ if(done<5)return requestAnimationFrame(spin);
     try {
       const data = await request(base);
       list = data.events;
+      defaults = data.defaults;
       const live = list.some((e) => e.current);
       $("#listing").innerHTML =
         '<p>默认关闭。每期次数独立，暂停保留次数，结束后可复制再发布。旧版活动沿用原金额，如需按本站余额单位发奖，请结束旧活动后复制并核对金额再发布。</p><button class="primary" id="new">新建活动</button><div class="scroll"><table><tr><th>活动</th><th>状态</th><th>结束时间</th><th>人数 / 次数</th><th>发放总额</th><th>操作</th></tr>' +
