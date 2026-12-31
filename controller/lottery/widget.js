@@ -5,18 +5,63 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
     "position:fixed;inset:0 auto auto 0;width:0;height:0;z-index:9999";
   document.body.append(host);
   const root = host.attachShadow({ mode: "open" });
-  root.innerHTML =
-    '<style>.game{position:relative;width:min(720px,74vw);margin:0 auto;aspect-ratio:720/430;container-type:inline-size}.shell{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.reels{position:absolute;inset:18.6% 10% 38.2%;display:flex;gap:1.1%;background:#4c210e;border-radius:2.3cqw;box-shadow:0 0 0 .8cqw #54230d,0 0 0 1.2cqw #ffcd57;overflow:hidden}.reel{width:33.33%;position:relative;overflow:hidden;background:#fff6d9;border-radius:1.5cqw}.reel:after{content:\'\';position:absolute;inset:0;background:linear-gradient(#9a461678,transparent 21%,#fff6 47%,transparent 50%,transparent 79%,#ac591c88);box-shadow:inset 0 0 1cqw #6d320c89;pointer-events:none}.strip,.symbol{height:100%}.symbol{display:grid;place-items:center}.symbol svg{width:78%;filter:drop-shadow(0 .65cqw 0 #99431445)}.lever{position:absolute;right:-5%;top:19%;width:12%;height:46%;padding:0;transform-origin:50% 85%}.lever svg{width:100%;height:100%}.lever.pull{animation:pull .55s}@keyframes pull{50%{transform:translateY(25%) scaleY(.45)}}.spin{position:absolute;top:68.2%;left:24%;width:52%;height:17%;background:linear-gradient(#ff8751 0,#ff4528 40%,#ec2514 85%);border:.65cqw solid #ffde65;box-shadow:inset 0 .55cqw #ffb17d,0 .9cqw #a92c0a,0 1.45cqw #63230e,0 2cqw 1.7cqw #451700aa;border-radius:7cqw;font-weight:1000;font-size:4.9cqw;text-shadow:0 .4cqw #992207;letter-spacing:.35cqw}.spin:active{transform:translateY(.7cqw)}.spin:before,.spin:after{content:\'✦\';font-size:3cqw;color:#ffe676;margin:0 2cqw}.count{position:absolute;top:89.1%;width:100%;font-size:max(13px,2.3cqw);font-weight:bold;text-shadow:0 2px #54260c}.count b{color:#ffdf57}.mascot{width:38%;position:absolute;left:-25.5%;top:19%;transform-origin:90% 70%;animation:bob 4.2s ease-in-out infinite;pointer-events:none}@keyframes bob{50%{transform:rotate(-3deg)}}.light{animation:glow .85s alternate infinite}.light:nth-child(even){animation-delay:-.85s}@keyframes glow{to{fill:#ffae25}}\n.rolling .light{animation-duration:.14s}\n.rolling .reels{box-shadow:0 0 0 .8cqw #54230d,0 0 0 1.2cqw #ffcd57,0 0 3cqw 1cqw #ffb607}\n.rain{position:absolute;pointer-events:none;inset:0;overflow:hidden;border-radius:20px}\n.rain svg{position:absolute;top:-44px;animation:payout 1.3s ease-in both;width:29px}\n@keyframes payout{0%{transform:translateY(0) rotate(0)}50%{transform:translateY(140px) rotate(165deg) scaleX(.42)}100%{transform:translateY(470px) rotate(420deg)}}\n@media(prefers-reduced-motion:reduce){.rain{display:none}}\n\ndialog.celebrate{overflow:visible}\n.party{position:fixed;inset:0;overflow:hidden;pointer-events:none;display:grid;place-items:center}\n.partyEdge{position:absolute;width:min(410px,92vw);height:0;top:50%;left:50%;transform:translateX(-50%)}\n.popper{position:absolute;top:-36px;left:0;font:clamp(42px,6vw,72px)/1 "Segoe UI Emoji","Apple Color Emoji",sans-serif;transform:translateX(-90%);animation:popIn .55s both;filter:drop-shadow(0 4px 4px #44200055)}\n.popper.right{left:100%;transform:translateX(-10%) scaleX(-1)}\n@keyframes popIn{0%{scale:0}65%{scale:1.22}100%{scale:1}}\n.ribbon{position:absolute;top:-24px;left:0;width:9px;height:16px;border-radius:2px;background:var(--color);animation:scatter 1.6s var(--lag) both linear}\n@keyframes scatter{\n0%{transform:translate(0,0) rotate(0);opacity:0}\n5%{opacity:1}\n35%{transform:translate(calc(var(--x)*.68),var(--y)) rotate(260deg);opacity:1}\n55%{transform:translate(calc(var(--x)*.84),calc(var(--y) + 32px)) rotate(470deg);opacity:1}\n100%{transform:translate(var(--x),38vh) rotate(810deg);opacity:0}}\n@media(max-width:620px){.partyEdge{width:76vw;top:calc(50% - 148px)}.popper{transform:translateX(-50%)}.popper.right{transform:translateX(-50%) scaleX(-1)}}\n@media(prefers-reduced-motion:reduce){.ribbon{display:none}}\n#entry{position:fixed;right:22px;bottom:26px;font-size:12px;font-weight:700;color:#155441;background:#fff9ea;border-radius:20px;padding:8px;box-shadow:0 5px 24px #10252224;border:1px solid #dbc98c}#entry svg{width:58px;display:block;margin:-22px auto 2px}#bubble{position:absolute;right:-4px;top:-10px;color:white;background:#c84022;border:2px solid white;border-radius:20px;padding:3px 7px}\n:host{all:initial;font:14px system-ui,"Microsoft YaHei",sans-serif;color-scheme:light}\n*{box-sizing:border-box}svg{overflow:visible;vertical-align:middle}button{cursor:pointer;font:inherit;background:none;border:0;color:inherit;padding:0}button:hover{filter:brightness(1.1)}button:focus-visible{outline:2px solid #329fff;outline-offset:3px}button:disabled{cursor:wait}\n#event{background:transparent;border:0;box-shadow:none;overflow:visible;margin:auto;padding:0;max-width:none;max-height:none;width:min(740px,97vw,160dvh);color:#fff7dc;text-align:center}\n#event::backdrop{background:transparent;backdrop-filter:none}\n#event .game{width:76%;margin:0 5% 0 auto;filter:drop-shadow(0 10px 12px #30211130)}\n.reel{width:0;flex:1;min-width:0}.symbol svg{width:91%}.mascot{width:32%;left:-24%;top:24%}\n.count,.link{font-size:clamp(11px,2.65cqw,15px);font-weight:600;line-height:1;top:86%;height:11.5%;display:flex;justify-content:center;align-items:center;color:#fff3ca;text-shadow:0 1px 2px #421b09}.count{gap:.5em;pointer-events:none}.link{position:absolute;width:23%;border-radius:2cqw}.link:hover{color:white;text-decoration:underline}#rule{left:5%}#historyBtn{right:5%}\n.round{position:absolute;top:-12%;right:0;width:clamp(30px,6cqw,36px);aspect-ratio:1;background:#263139e6;border-radius:50%;display:grid;place-items:center;box-shadow:0 1px 4px #14251a26;color:white}#sound{right:calc(clamp(30px,6cqw,36px) + 8px)}.round svg{width:57%}#sound[aria-pressed=true] .off,#sound[aria-pressed=false] .on{display:none}\n#entry{z-index:9999;background:none;border:0;box-shadow:none;padding:0;bottom:24px;right:26px}#entry svg{margin:0;filter:drop-shadow(0 3px 4px #0002)}\n#result{box-sizing:border-box;width:min(410px,94vw);border:none;background:#fffefa;border-radius:20px;box-shadow:0 12px 48px #15243230;color:#313933;text-align:center;padding:24px}#result::backdrop{background:#15203326}#result h2{margin:0 0 16px;font-size:19px}#result button{padding:10px 34px;border-radius:11px;background:#166249;color:white}#details{max-height:56dvh;overflow:auto;margin-bottom:16px;font-size:14px;line-height:1.65}.line{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #eeece6}.line b,.amount{color:#98621a}.rules{text-align:left;font-size:13px}.combo{display:flex;justify-content:center}.combo svg{width:18%}.amount{font-size:26px;font-weight:bold}\n@media(max-width:600px){#event{width:min(100vw,142dvh)}#event .game{width:89%;margin:0 auto}.mascot{top:-31%;left:4%;width:24%;z-index:-1}.round{top:-20%}.count,.link{font-size:clamp(10px,3.2cqw,13px)}.link{width:26%}#rule{left:3%}#historyBtn{right:3%}}\n@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><svg style="position:absolute;width:0;height:0" xmlns="http://www.w3.org/2000/svg"><defs>\n<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff69b"/><stop offset=".38" stop-color="#ffdc33"/><stop offset="1" stop-color="#ff8c07"/></linearGradient>\n<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#f9a247"/><stop offset=".45" stop-color="#b55721"/><stop offset="1" stop-color="#853711"/></linearGradient>\n<linearGradient id="leaf" x2=".7" y2="1"><stop stop-color="#aada39"/><stop offset=".5" stop-color="#29a649"/><stop offset="1" stop-color="#006049"/></linearGradient>\n<radialGradient id="red" cx=".32" cy=".23" r=".76"><stop stop-color="#ffb07a"/><stop offset=".4" stop-color="#ff4733"/><stop offset="1" stop-color="#aa1309"/></radialGradient>\n<g id="king"><use href="#monkey" transform="translate(6 17) scale(.9)"/><path d="M33 32L26 7 47 19 60 2 73 19 94 7 87 32Z" fill="url(#gold)" stroke="#80370b" stroke-width="4" stroke-linejoin="round"/><circle cx="60" cy="22" r="6" fill="#ed3428"/></g>\n<g id="nut" stroke="#582a14" stroke-width="4" stroke-linejoin="round"><path d="M12 58C7 126 105 132 108 58" fill="url(#wood)"/><path d="M26 79Q31 95 46 99M94 78L85 91" stroke="#ffae50" fill="none"/><ellipse cx="60" cy="58" rx="48" ry="24" fill="#fffae5"/><ellipse cx="60" cy="59" rx="36" ry="14" fill="#ffca7b" stroke="#de8535"/><path d="M68 60L83 15 106 9" stroke="#a63119" fill="none" stroke-width="10"/><path d="M68 60L83 15 106 9" stroke="#ff734e" fill="none" stroke-width="5"/><path d="M49 46Q13 47 10 14Q46 13 49 46Z" fill="#75cd37" stroke="#206231"/></g>\n<g id="pine" stroke-width="4" stroke-linejoin="round"><path d="M47 50L19 20Q40 20 49 30L58 3 72 30Q83 18 101 18L75 52Z" stroke="#185825" fill="#7bc82d"/><rect x="25" y="35" width="70" height="80" rx="31" fill="url(#gold)" stroke="#7c360f"/><path d="M36 53L86 99M30 75L67 110M55 40L91 74M84 53L34 99M90 75L53 110M65 40L29 74" stroke="#cb660d" opacity=".76"/><path d="M39 60Q42 48 55 46" stroke="#fff6b3" fill="none" stroke-linecap="round"/></g>\n<g id="bag"><path d="M43 36L28 11 48 16 61 6 75 16 93 10 77 37C122 76 116 113 61 113S-3 78 43 36Z" fill="url(#gold)" stroke="#80340c" stroke-width="5" stroke-linejoin="round"/><rect x="37" y="30" width="47" height="11" rx="5" fill="#ff4528" stroke="#7b2412" stroke-width="4"/><use href="#coin" transform="translate(31 46) scale(.49)"/></g><g id="monkey" stroke="#56260f" stroke-width="3.6" stroke-linejoin="round">\n<g fill="#b65a22"><circle cx="17" cy="58" r="15"/><circle cx="103" cy="58" r="15"/></g><g fill="#ffae70" stroke="none"><circle cx="17" cy="58" r="9"/><circle cx="103" cy="58" r="9"/></g>\n<path fill="url(#wood)" d="M16 56Q13 26 46 16L41 7Q54 6 60 13Q65 5 77 5L73 15Q107 23 104 58Q108 106 60 108Q10 106 16 56Z"/>\n<path fill="#ffdb97" stroke-width="2.4" d="M60 40C37 15 14 46 29 65C10 81 35 102 60 101C89 102 108 80 91 65C105 42 80 17 60 40Z"/>\n<g fill="#301b17" stroke="none"><ellipse cx="42" cy="56" rx="6" ry="9"/><ellipse cx="78" cy="56" rx="6" ry="9"/><ellipse cx="60" cy="67" rx="6" ry="3.8"/></g><g fill="white" stroke="none"><circle cx="40" cy="53" r="2.5"/><circle cx="76" cy="53" r="2.5"/></g><path fill="#5a2016" d="M43 75Q60 83 77 75Q73 93 60 93Q48 93 43 75Z"/><path fill="#ff7967" stroke="none" d="M49 85Q61 80 71 85Q60 98 49 85"/><path d="M32 69h6M82 69h6" stroke="#ff9771" stroke-linecap="round" stroke-width="6"/></g>\n<g id="banana" stroke="#713410" stroke-width="3.5" stroke-linejoin="round">\n<path fill="url(#gold)" d="M69 28L66 11L78 7L85 27C111 88 41 109 9 67L13 60Q62 73 69 28Z"/>\n<path fill="url(#gold)" d="M81 30C125 70 74 126 21 91L22 84Q80 84 81 30Z"/><path fill="none" stroke="#fff691" stroke-width="5" stroke-linecap="round" d="M24 71Q58 81 75 47M40 92Q77 96 88 60"/><path fill="#765627" d="M66 11L78 7L80 14L69 18ZM8 67L12 60L17 63L13 71ZM20 91L22 84H28L26 94Z"/></g>\n<g id="coin" stroke="#98430e" stroke-width="4"><circle cx="60" cy="61" r="49" fill="#ea7d12"/><circle cx="60" cy="56" r="48" fill="url(#gold)"/><circle cx="60" cy="56" r="36" fill="#ffac13" stroke="#fff077"/><path d="M60 25L69 45L92 48L75 64L79 86L60 75L40 86L45 64L28 48L51 45Z" fill="#fff688" stroke="#ce6200" stroke-linejoin="round"/></g>\n<g id="gem" stroke="#174064" stroke-width="4" stroke-linejoin="round"><path fill="#26cafa" d="M7 45L29 18H91L113 45L60 104Z"/><path fill="#a6ffff" stroke-width="2" d="M7 45H113L91 18L81 45L60 18L38 45L29 18Z"/><path fill="#1783ed" stroke-width="2" d="M7 45H38L60 104L81 45H113L60 104Z"/></g>\n<g id="frond"><path fill="currentColor" d="M0 0Q37 -86 158 -54L120 -47L145 -44L103 -32L119 -29L76 -20L89 -17Q48 -16 0 0"/><path d="M0 0Q55 -43 143 -53" fill="none" stroke="#d2ff8e" stroke-opacity=".26" stroke-width="2"/></g>\n<g id="plant"><path fill="url(#leaf)" stroke="#03583c" stroke-width="1" d="M0 0Q-30 -22 -36 -54L-14 -40L-39 -68Q-46 -97 -8 -159Q21 -144 32 -113L12 -91L36 -101Q43 -83 37 -64L12 -48L34 -53Q28 -15 0 0"/><path d="M0 0Q8 -60 -8 -151" stroke="#dbff68" stroke-opacity=".5" stroke-width="3" fill="none"/></g>\n<g id="flower"><ellipse rx="14" ry="23" cy="-16" fill="url(#red)" transform="rotate(0)"/><ellipse rx="14" ry="23" cy="-16" fill="url(#red)" transform="rotate(72)"/><ellipse rx="14" ry="23" cy="-16" fill="url(#red)" transform="rotate(144)"/><ellipse rx="14" ry="23" cy="-16" fill="url(#red)" transform="rotate(216)"/><ellipse rx="14" ry="23" cy="-16" fill="url(#red)" transform="rotate(288)"/><circle r="10" fill="#ffd342"/></g>\n</defs></svg><button id="entry" hidden aria-label="继续抽奖"><svg viewBox="0 0 120 120"><use href="#king"/></svg><b id="bubble"></b></button><dialog id="result"><h2 id="heading"></h2><div id="details"></div><form method="dialog"><button>知道了</button></form></dialog><dialog id="event" aria-label="猴山 API 雨林幸运机"><div class="game">\n<svg class="shell" viewBox="0 0 720 430">\n<ellipse cx="360" cy="404" rx="362" ry="29" fill="#002e23" opacity=".45"/>\n<use href="#plant" transform="translate(618 151) rotate(50) scale(1.15)"/><use href="#plant" transform="translate(639 150) rotate(19) scale(.92)"/><use href="#banana" transform="translate(606 -16) rotate(21) scale(.92)"/>\n<g stroke="#512208" stroke-width="7"><rect x="650" y="201" width="65" height="84" rx="18" fill="url(#gold)"/><rect x="12" y="358" width="696" height="59" rx="24" fill="url(#wood)"/><rect x="25" y="32" width="670" height="349" rx="44" fill="url(#wood)"/><rect x="25" y="22" width="670" height="347" rx="44" fill="url(#wood)"/></g>\n<rect x="44" y="41" width="632" height="261" rx="30" fill="#882b13" stroke="url(#gold)" stroke-width="10"/>\n<path d="M37 304H683M51 337H669M49 395H218M490 395H667" stroke="#692707" stroke-width="4"/>\n<g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="83" cy="58" r="9"/><circle cx="83" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="120" cy="58" r="9"/><circle cx="120" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="157" cy="58" r="9"/><circle cx="157" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="194" cy="58" r="9"/><circle cx="194" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="231" cy="58" r="9"/><circle cx="231" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="268" cy="58" r="9"/><circle cx="268" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="305" cy="58" r="9"/><circle cx="305" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="342" cy="58" r="9"/><circle cx="342" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="379" cy="58" r="9"/><circle cx="379" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="416" cy="58" r="9"/><circle cx="416" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="453" cy="58" r="9"/><circle cx="453" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="490" cy="58" r="9"/><circle cx="490" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="527" cy="58" r="9"/><circle cx="527" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="564" cy="58" r="9"/><circle cx="564" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="601" cy="58" r="9"/><circle cx="601" cy="286" r="9"/></g><g class="light" fill="#fff8a2" stroke="#bc5a0a" stroke-width="3"><circle cx="638" cy="58" r="9"/><circle cx="638" cy="286" r="9"/></g>\n<path d="M40 149L65 173L40 197ZM680 149L655 173L680 197Z" fill="#ffec59" stroke="#7b2e0d" stroke-width="4"/>\n<use href="#plant" transform="translate(664 393) rotate(42) scale(.82)"/><use href="#plant" transform="translate(646 397) rotate(-1) scale(.64)"/><use href="#flower" transform="translate(642 358) scale(.83)"/><use href="#banana" transform="translate(34 261) scale(1.1)"/>\n</svg>\n<div class="reels" aria-label="五个抽奖转轮"><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div><div class="reel"><div class="strip"></div></div></div>\n<svg class="mascot" viewBox="0 0 200 258"><g stroke="#55230d" stroke-width="5" fill="#a34f1e"><path d="M107 192C21 265 -21 154 33 155Q62 157 45 180" stroke-width="18" fill="none"/><ellipse cx="115" cy="171" rx="53" ry="64"/><ellipse cx="121" cy="179" rx="33" ry="43" fill="#ffd18a"/><path d="M90 148Q109 201 170 168L165 150Q132 158 119 136Z"/><ellipse cx="95" cy="226" rx="31" ry="19" fill="#ffc17e"/></g><path d="M70 126L116 163L155 124L68 115L26 141L58 141L53 157Z" fill="#fa4324" stroke="#752415" stroke-width="4"/><use href="#monkey" transform="translate(5 -8) rotate(-12 90 90) scale(1.45)"/><g fill="#ffcb88" stroke="#672812" stroke-width="3"><rect x="153" y="145" width="32" height="13" rx="7"/><rect x="153" y="155" width="30" height="13" rx="7"/><rect x="153" y="165" width="28" height="13" rx="7"/></g></svg>\n<button class="lever" aria-label="拉动拉杆"><svg viewBox="0 0 85 196"><rect x="31" y="40" width="23" height="145" rx="11" fill="#fdc34d" stroke="#652510" stroke-width="5"/><path d="M38 55V167" stroke="#ffefb2" stroke-width="6"/><circle cx="42" cy="42" r="37" fill="url(#red)" stroke="#71230b" stroke-width="5"/><ellipse cx="29" cy="25" rx="12" ry="7" fill="#fff4cc" transform="rotate(-38 29 25)"/></svg></button>\n<button class="spin">开始抽奖</button><div class="count">剩余 <b id="left">5</b> 次</div><button class="link" id="rule">抽奖规则</button><button class="link" id="historyBtn">我的记录</button><button id="sound" class="round" aria-label="音效"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round"><path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/><path class="on" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="off" d="M16 9l6 6m0-6-6 6"/></svg></button><button class="round" id="dismiss" aria-label="关闭抽奖" autofocus><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div></dialog>';
+  root.innerHTML = `<style>
+*{box-sizing:border-box}body{margin:0;color:#202d32;font:15px system-ui,"Microsoft YaHei",sans-serif;background:#f7f9fa}button,input,select{font:inherit;color:inherit}button{cursor:pointer;background:none;border:0}button:disabled{cursor:default}button:hover:not(:disabled){filter:brightness(1.1)}button:focus-visible{outline:3px solid #3bcac1}[hidden]{display:none!important}#layer{position:fixed;inset:0;overflow:hidden;background:radial-gradient(ellipse at 50% 52%,#044736bf,#001421ec 82%);backdrop-filter:blur(3px);color:#fff4ce}#sky,#custom{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}.stage{position:absolute;top:50%;left:50%;width:680px;height:660px;transform:translate(-50%,-50%) scale(var(--scale,1));text-align:center;filter:drop-shadow(0 20px 25px #00161588)}.tools{position:absolute;display:flex;right:20px;top:18px;gap:10px;z-index:3}.tools button,.preview{background:#0b292ecc;border:1px solid #ffffff42;border-radius:24px;padding:9px 15px;color:white;font-size:14px}.tools button:last-child{font-size:21px;line-height:18px}.preview{position:absolute;left:20px;top:18px;color:#f6da9f;pointer-events:none}
+.cab{position:absolute;top:197px;left:31px;width:618px;height:406px;border-radius:54px;background:linear-gradient(#157660,#023e37 70%,#002e29);border:4px solid #f8ce67;box-shadow:0 0 0 4px #844416,0 0 0 7px #ffdc80,0 12px #9b521b,0 20px #412412,inset 0 4px 0 #6ec597,inset 0 -10px #001e1a}.panel{position:absolute;inset:38px 24px auto;height:203px;border-radius:29px;padding:9px;background:linear-gradient(#fff5b5,#c9871a 40%,#8c4b12 67%,#ffdb64);box-shadow:0 6px 0 #042620,0 0 0 3px #462512}.reels{height:100%;display:flex;overflow:hidden;border-radius:20px;background:#502709;gap:4px;border:4px solid #48240d;position:relative}.reel{flex:1;overflow:hidden;position:relative;background:linear-gradient(90deg,#efd8a1,#fffae8 15% 85%,#e9ce94)}.strip{position:absolute;width:100%;top:calc(50% - 59px);will-change:transform}.strip svg{display:block;height:118px;width:100%;padding:6px;filter:drop-shadow(0 4px 1px #99511b38)}.reels:after{content:"";position:absolute;inset:0;background:linear-gradient(#4e260ba8,transparent 25% 74%,#4e260ba8);box-shadow:inset 0 2px 8px #381501;pointer-events:none}.panel:before,.panel:after{content:"";position:absolute;top:88px;border:15px solid transparent;border-left:19px solid #ff5537;left:-7px;z-index:2;filter:drop-shadow(0 2px 1px #762311)}.panel:after{left:auto;right:-7px;transform:rotate(180deg)}
+#go{position:absolute;top:296px;left:116px;width:378px;height:72px;border-radius:42px;background:linear-gradient(#fffcac,#ffca42 49%,#ffad18 51%,#ffcf48);box-shadow:0 6px 0 #ac5107,0 10px 0 #49210e,0 11px 0 4px #032b22,inset 0 0 0 4px #ffe999,0 0 24px #ffce4244;color:#6d2808;font-size:28px;font-weight:1000;letter-spacing:4px;text-shadow:0 1px #fffac2}#go:active,#go:disabled{transform:translateY(5px);box-shadow:0 4px #924010,inset 0 0 0 4px #fff09a}#hint{position:absolute;top:256px;width:100%;font-size:17px;letter-spacing:2px;font-weight:600;color:#fff2bd}.bulb{position:absolute;width:12px;height:12px;border-radius:50%;background:#a86d29;box-shadow:0 2px 0 #562809;animation:chase 1s linear infinite}.running .bulb{animation-duration:.42s}@keyframes chase{0%,38%{background:#fffde1;box-shadow:0 0 5px 2px #fff177,0 0 14px 5px #ffab25}55%,95%{background:#e29a36;box-shadow:0 0 2px #ffb226}}
+.sign{position:absolute;left:82px;top:104px;width:516px;height:128px;filter:drop-shadow(0 6px 1px #00291e99)}#title{position:absolute;top:30px;left:0;width:100%;font-size:49px;line-height:66px;letter-spacing:4px;font-weight:1000;color:#fff7bd;text-shadow:0 3px #d77821,0 6px #74200b,0 7px 4px #631b15;transform:rotate(-2deg)}.mascot{position:absolute;width:219px;height:171px;left:230px;top:-14px;transform-origin:50% 90%;animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:rotate(4deg) translateY(-5px)}}.leaf{position:absolute;width:252px;height:225px;top:30px;left:-15px}.mirror{left:auto;right:-15px;transform:scaleX(-1)}.foot{position:absolute;bottom:0;width:100%;display:flex;justify-content:center;gap:25px;align-items:center;font-size:16px}.foot button{color:white}.foot span{color:#ffe58b}.lever{position:absolute;left:632px;top:249px;width:120px;height:320px;overflow:visible;z-index:2;cursor:grab;touch-action:none;user-select:none;pointer-events:none}.lever>g{pointer-events:visiblePainted}.lever.held{cursor:grabbing}.lever,.lever *{-webkit-tap-highlight-color:transparent}.lever:focus,.lever:active{outline:none;box-shadow:none}.lever:focus-visible:not(.held) #grip34{filter:drop-shadow(0 0 4px #ffbf24) drop-shadow(0 0 8px #ffe189)}
+dialog{color:#153532;background:#fffcf2;border:0;border-radius:24px;padding:26px;width:min(410px,92vw);box-shadow:0 22px 90px #0006}dialog::backdrop{background:#001c29a6}dialog h2{margin:0 0 15px}dialog p,small{font-size:13px;line-height:1.7;color:#52675f}label{display:block;margin:14px 0;font-weight:600}input,select,#info button{width:100%;padding:10px;border-radius:10px;border:1px solid #cedacf;background:white;margin-top:6px}dialog button.primary{background:#07614e;color:white;font-weight:bold}#info .x{float:right;width:32px;padding:4px;margin:0}#win{position:absolute;inset:41px 27px auto;height:197px;border-radius:25px;background:radial-gradient(ellipse,#fffef3,#ffecb0);border:6px double #af6211;z-index:2;color:#8c4112;font-weight:900;font-size:25px;padding:22px;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}#win b{display:block;color:#c43c19;font-size:58px;line-height:1.18}#win small{color:#844015;font-weight:500}@keyframes pop{from{transform:scale(.5);opacity:0}}.hit{animation:hit .38s ease-out}@keyframes hit{0%{background:#fff39d;box-shadow:inset 0 0 35px #ffae19}}#note{position:absolute;bottom:3%;text-align:center;width:100%;font-size:13px}#sample{color:#176553;font-size:13px}#history{line-height:2}
+@media(max-width:650px){.preview{display:none}.tools{right:12px;top:12px}.tools button{font-size:13px;padding:8px 12px}nav{display:none}.stage{top:51%}}
 
-  const names = ["参与奖", "四等奖", "三等奖", "二等奖", "一等奖", "特等奖"],
-    patterns = [
-      "五个图案各不相同",
-      "一对或两对",
-      "三个相同，可带一对",
-      "四个相同",
-      "五个相同的普通图案",
-      "五个猴王",
-    ];
+:host{font:15px system-ui,"Microsoft YaHei",sans-serif}
+#layer{margin:0;padding:0;border:0;width:100vw;height:100dvh;max-width:none;max-height:none;border-radius:0;box-shadow:none}
+#layer::backdrop{background:transparent}
+#entry{position:fixed;right:18px;bottom:90px;color:#fff6d8;background:#075345;border:2px solid #ffce65;padding:11px 16px;border-radius:30px;box-shadow:0 4px 15px #0003}
+#info{width:min(640px,94vw);max-height:85dvh;overflow:auto}
+#history .line{display:flex;justify-content:space-between;gap:8px;padding:8px;border-bottom:1px solid #dfdbca}
+#title{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#win b{font-size:36px;overflow-wrap:anywhere}
+@media(prefers-reduced-motion:reduce){#layer *{animation:none!important}}
+</style><button hidden id="entry">🍌 分香蕉 · <span id="bubble"></span></button><svg width="0" height="0" style="position:absolute"><defs>
+<linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fffbb9"/><stop offset=".47" stop-color="#ffd83a"/><stop offset="1" stop-color="#ef8506"/></linearGradient>
+<linearGradient id="red" x2=".2" y2="1"><stop stop-color="#ff8660"/><stop offset=".48" stop-color="#ff3f28"/><stop offset="1" stop-color="#a3081b"/></linearGradient>
+<linearGradient id="jade" x2=".9" y2="1"><stop stop-color="#a8e762"/><stop offset=".45" stop-color="#29ae68"/><stop offset="1" stop-color="#005249"/></linearGradient>
+<symbol id="ape" viewBox="0 0 120 110"><g stroke="#4b2111" stroke-width="4" stroke-linejoin="round"><g fill="#ef9965"><circle cx="18" cy="61" r="15"/><circle cx="102" cy="61" r="15"/></g><path fill="#91451c" d="M17 63Q12 22 48 17L39 7Q57 6 65 14L70 4Q80 7 83 20Q113 33 102 74Q98 103 58 104Q14 100 17 63Z"/><path fill="#ffcc89" stroke-width="2.7" d="M60 40C30 14 17 53 29 66C12 92 52 103 71 99Q104 94 92 66C105 43 80 20 60 40Z"/><path d="M34 58Q41 48 48 57" fill="none" stroke-linecap="round"/><ellipse fill="#32140d" cx="78" cy="54" rx="5" ry="8"/><path d="M39 73Q59 82 83 69Q78 93 60 93Q44 93 39 73Z" fill="#521910" stroke-width="2.5"/></g><path d="M48 86Q58 79 71 86Q61 96 48 86" fill="#ff6a64"/><ellipse cx="60" cy="65" rx="6" ry="3.2" fill="#602a16"/><circle cx="79" cy="51" r="2.7" fill="white"/><g fill="#ff8b60"><ellipse cx="37" cy="65" rx="7" ry="4"/><ellipse cx="85" cy="64" rx="7" ry="4"/></g></symbol>
+<symbol id="banana" viewBox="0 0 100 100"><g stroke="#864008" stroke-width="4" stroke-linejoin="round" fill="url(#gold)"><path d="M16 48Q53 74 69 22L68 12 79 10 82 24Q96 84 36 84Q16 81 9 59Z"/><path d="M10 55Q63 80 74 25Q76 84 34 83Q13 79 10 55Z"/><path d="M15 49Q49 70 65 31" stroke="#fff3a3" fill="none"/></g><path d="M67 11L78 8" stroke="#553119" stroke-width="7"/></symbol>
+<symbol id="cherry" viewBox="0 0 100 100"><path d="M27 68Q58 42 56 14L72 61" stroke="#36561a" stroke-width="6" fill="none"/><path d="M56 17Q25 4 16 34Q46 40 56 17" fill="url(#jade)" stroke="#185635" stroke-width="3"/><g fill="url(#red)" stroke="#850c20" stroke-width="4"><circle cx="28" cy="68" r="22"/><circle cx="71" cy="63" r="22"/></g><path d="M14 66Q16 56 24 56M58 61Q61 52 68 51" fill="none" stroke="#ffded0" stroke-width="6" stroke-linecap="round"/></symbol>
+<symbol id="gem" viewBox="0 0 100 100"><path fill="#14c5f0" stroke="#064a87" stroke-width="5" stroke-linejoin="round" d="M7 38L25 15H76L94 38 50 88Z"/><path fill="#a8ffff" d="M9 38L25 18 34 38 50 17 67 38 76 18 91 38Z"/><path fill="#0975da" d="M10 39H33L50 84 67 39H91L50 85Z"/><path fill="#fff" d="M25 14L29 29 42 33 29 36 25 50 21 36 8 33 21 29Z"/></symbol>
+<symbol id="coin" viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" fill="url(#gold)" stroke="#a94e08" stroke-width="4"/><circle cx="50" cy="50" r="34" fill="#ffb619" stroke="#ffe981" stroke-width="5"/><path d="M50 20 59 39 80 42 65 57 68 78 50 68 31 78 35 57 20 42 41 39Z" fill="url(#gold)" stroke="#c66a00" stroke-width="3"/></symbol>
+<symbol id="seven" viewBox="0 0 100 100"><path d="M13 11H88V30Q61 55 60 91H28Q33 61 59 34H34L31 43H12Z" stroke="#862018" fill="url(#red)" stroke-width="5" stroke-linejoin="round"/><path d="M21 33V19H79" fill="none" stroke="#ffce9d" stroke-width="5"/></symbol>
+<symbol id="palm" viewBox="0 0 250 220"><g fill="url(#jade)" stroke="#053f32" stroke-width="3"><path d="M210 219Q123 171 101 136L60 129 87 124 45 102 31 78 70 94 24 57 13 20Q65 23 93 57L102 91 105 64 136 94 139 134 147 111Q175 137 210 219Z"/><path d="M158 216Q135 142 70 142L84 161 47 147Q18 150 3 173L43 169 21 184Q46 209 76 196L90 181 85 201Z"/><path d="M193 190Q156 164 144 91L156 95 137 68 150 15Q180 36 186 71L175 96 192 86Q204 116 193 190Z"/></g><path d="M177 181L29 36M153 203Q96 163 18 170M186 166L153 32" fill="none" stroke="#b9e976" stroke-width="3" opacity=".55"/></symbol>
+</defs></svg><dialog id="layer" aria-labelledby="title"><iframe id="custom" tabindex="-1" aria-hidden="true" sandbox="" hidden></iframe><canvas id="sky"></canvas>
+<div class="tools"><button id="sound">声音 开</button><button id="close" aria-label="关闭抽奖">×</button></div>
+<div class="stage"><svg class="leaf"><use href="#palm"/></svg><svg class="leaf mirror"><use href="#palm"/></svg>
+<svg class="lever" id="lever" viewBox="0 0 120 320" role="button" aria-label="拉动摇杆抽奖" tabindex="0">
+<defs>
+<linearGradient id="brass34"><stop stop-color="#713013"/><stop offset=".18" stop-color="#ef9835"/><stop offset=".36" stop-color="#fff9bd"/><stop offset=".52" stop-color="#ffcf5c"/><stop offset=".83" stop-color="#ac510d"/><stop offset="1" stop-color="#ffbf48"/></linearGradient>
+<linearGradient id="hub34" x2="0" y2="1"><stop stop-color="#fff8ad"/><stop offset=".18" stop-color="#ffbf47"/><stop offset=".55" stop-color="#9c4810"/><stop offset=".88" stop-color="#57200b"/><stop offset="1" stop-color="#e48b27"/></linearGradient>
+<radialGradient id="ruby34" cx=".34" cy=".23" r=".8"><stop stop-color="#ffac71"/><stop offset=".27" stop-color="#ff5035"/><stop offset=".6" stop-color="#e51520"/><stop offset=".87" stop-color="#8f0319"/><stop offset="1" stop-color="#480819"/></radialGradient>
+</defs>
+<g transform="translate(40 165)" stroke="#52220c" stroke-width="2">
+<rect x="-30" y="-33" width="22" height="66" rx="6" fill="url(#hub34)"/>
+<rect x="-22" y="-26" width="38" height="52" rx="8" fill="url(#hub34)"/>
+<circle r="24" fill="url(#hub34)"/><circle r="18" fill="#291710" stroke="#f8b94e"/>
+<g id="arm34"><rect id="shaft34" x="-7" y="-132" width="14" height="132" fill="url(#brass34)" rx="5"/>
+<g id="neck34" transform="translate(0 -132)" fill="url(#brass34)"><path d="M-14 15H14L9 37H-9Z"/><rect x="-12" y="32" width="24" height="6" rx="3"/></g></g>
+<circle r="13" fill="url(#hub34)"/><path id="bolt34" d="M-6 0H6" stroke-width="4" stroke-linecap="round"/>
+<g id="grip34" transform="translate(0 -132)" stroke="none"><circle r="27" cy="3" fill="#321120" opacity=".36"/><circle r="26" fill="url(#ruby34)" stroke="#65101a" stroke-width="2"/><path d="M-21 -9Q-10 -31 12 -19" fill="none" stroke="#ffdbc1" stroke-width="1.6"/><ellipse cx="-9" cy="-13" rx="9" ry="4.6" transform="rotate(-29 -9 -13)" fill="#fff5dc"/><circle cx="3" cy="-17" r="2.5" fill="#fff"/><path d="M-15 16Q2 30 18 11" fill="none" stroke="#ff6040" stroke-width="2" opacity=".7"/><circle r="35" fill="transparent" pointer-events="all"/></g></g></svg>
+<div class="cab" id="cab"><div class="panel"><div class="reels" id="reels"></div></div><div id="hint" aria-live="polite">五格凑齐，猴子掏底！</div><button id="go">猴子，分香蕉！</button><div id="win" role="status" hidden></div></div>
+<svg class="mascot" viewBox="0 0 200 160"><use href="#ape" x="14" y="5" width="172" height="149"/><path d="M61 36L45 6 69 15 78 0 93 16 113 5 104 35Z" fill="url(#gold)" stroke="#74320c" stroke-width="3" transform="rotate(-14 79 20)"/><path fill="#fd5040" d="M75 22L80 14 86 22 80 29Z"/></svg>
+<div class="sign"><svg width="100%" height="100%" viewBox="0 0 516 128"><path id="plate" d="M6 31Q250 -20 510 25L488 69 505 110Q253 90 14 118L30 76Z" fill="url(#red)" stroke="#803406" stroke-width="12" stroke-linejoin="round"/><use href="#plate" style="stroke:none"/><path d="M6 31Q250 -20 510 25L488 69 505 110Q253 90 14 118L30 76Z" fill="none" stroke="url(#gold)" stroke-width="7" stroke-linejoin="round"/><g fill="#fff7a9"><path id="spark" d="M60 42L65 62 81 67 65 72 60 91 55 72 39 67 55 62Z"/><use href="#spark" x="394"/></g></svg><div id="title">猴山分香蕉大会</div></div>
+<div class="foot"><button id="rules">奖项说明</button><span id="left"></span><button id="records">我的记录</button></div></div>
+</dialog><dialog id="info"><button class="x" aria-label="关闭">×</button><h2 id="heading"></h2><div id="history"></div></dialog>`;
+
+  const names=["参与奖","四等奖","三等奖","二等奖","一等奖","特等奖"];
+  const patterns=["各不相同","一对","两对","三个相同","四个相同","五个相同"];
+  const $=s=>root.querySelector(s),fmt=n=>safe(money.format(n));
+  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let busy=false;
+  const btn=$("#go"),lever=$("#lever");
   function shuffle(arr) {
     for (let i = arr.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -24,47 +69,14 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
     }
     return arr;
   }
-  function combo(k) {
-    const pool = shuffle([0, 1, 2, 3, 4, 5]);
-    if (k >= 4) return Array(5).fill(k === 5 ? 5 : pool.find((i) => i !== 5));
-    return shuffle([...Array(k + 1).fill(pool[0]), ...pool.slice(1, 5 - k)]);
+
+  function show(title,content){
+    $("#heading").textContent=title;
+    $("#history").innerHTML=content;
+    resultBox.showModal();resultBox.scrollTop=0;
   }
-  const $ = (s) => root.querySelector(s),
-    icons = ["banana", "nut", "pine", "bag", "gem", "king"],
-    labels = ["香蕉", "椰子", "菠萝", "金币袋", "钻石", "猴王"],
-    strips = [...root.querySelectorAll(".strip")],
-    btn = $(".spin"),
-    lever = $(".lever"),
-    fmt = (n) => safe(money.format(n));
-  let busy = false,
-    current = [0, 1, 5, 2, 4];
-  function icon(i) {
-    return (
-      '<svg viewBox="0 0 120 120" role="img" aria-label="' +
-      labels[i] +
-      '"><use href="#' +
-      icons[i] +
-      '"/></svg>'
-    );
-  }
-  function tile(i) {
-    return '<div class="symbol">' + icon(i) + "</div>";
-  }
-  function paint() {
-    strips.forEach((s, i) => (s.innerHTML = tile(current[i])));
-  }
-  function show(title, content) {
-    const d = $("dialog");
-    d.querySelector(".rain")?.remove();
-    d.classList.remove("flash", "jackpot");
-    $("#heading").textContent = title;
-    $("#details").innerHTML = content;
-    $("#details").scrollTop = 0;
-    d.showModal();
-  }
-  const eventBox = $("#event"),
-    resultBox = $("dialog"),
-    entry = $("#entry");
+  const eventBox=$("#layer"),resultBox=$("#info"),entry=$("#entry");
+  $("#info .x").onclick=()=>resultBox.close();
   let revision = 0,
     snapshot = null,
     closed = false,
@@ -88,17 +100,18 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
           "'": "&#39;",
         })[c],
     );
-  function render() {
-    const left = snapshot?.left || 0;
-    $("#left").textContent = left;
-    $("#bubble").textContent = left;
-    entry.hidden = !left || eventBox.open;
-    btn.textContent = left
-      ? snapshot.wins.length
-        ? "再抽一次"
-        : "开始抽奖"
-      : "本期已抽完";
-    btn.disabled = lever.disabled = busy || !left;
+
+  const machine=setupMachine();
+  function render(){
+    const left=snapshot?.left||0;
+    $("#left").textContent="剩余 "+left+" 次";
+    $("#bubble").textContent=left;
+    entry.hidden=!left||eventBox.open;
+    btn.textContent=busy?"抽奖中":!left?"本期已抽完":snapshot.wins.length?"再薅一把":"猴子，分香蕉！";
+    btn.disabled=busy||!left;
+    lever.setAttribute("aria-disabled",String(btn.disabled));
+    lever.setAttribute("tabindex",btn.disabled?"-1":"0");
+    for(const id of ["#close","#records","#rules"])$(id).disabled=busy;
   }
   function openEvent() {
     if (
@@ -109,7 +122,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
       admin.open
     )
       return;
-    eventBox.showModal();
+    eventBox.showModal();machine.present();
     render();
   }
   async function refresh() {
@@ -134,7 +147,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
         admin.open
       )
         return;
-      if (data?.event !== snapshot?.event || !data?.left) eventBox.close();
+      if (data?.event !== snapshot?.event || (!data?.left && snapshot?.left)) eventBox.close();
       snapshot = data;
       render();
       if (!data?.left) return;
@@ -165,7 +178,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
     }
   }
   entry.onclick = openEvent;
-  $("#dismiss").onclick = () => {
+  $("#close").onclick = () => {
     if (!busy) eventBox.close();
   };
   eventBox.addEventListener("click", (e) => {
@@ -174,11 +187,9 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
   eventBox.addEventListener("cancel", (e) => {
     if (busy) e.preventDefault();
   });
-  eventBox.addEventListener("close", render);
-  resultBox.addEventListener("close", () => {
-    if (!snapshot?.left) eventBox.close();
-  });
-  $("#rule").onclick = () => {
+  eventBox.addEventListener("close",()=>{if(!eventBox.open)machine.stop();render()});
+
+  $("#rules").onclick = () => {
     const r = snapshot.rules;
     const amounts = names
       .map(
@@ -208,7 +219,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
     show(
       snapshot.rules.name,
       amounts +
-        '<div class="rules"><p>奖励直接计入站内余额。图案无需相邻，按相同图案的最大个数判奖。</p><p>首次抽奖时按余额加历史消耗，减去累计签到和抽奖赠额确定本期档位。低于第二档起点仅获参与奖。</p><div style="overflow:auto"><table><thead><tr><th>起点</th><th>次数</th>' +
+        '<div class="rules"><p>奖励直接计入站内余额。图案无需相邻，一对和两对分开奖励。</p><p>首次抽奖时按余额加历史消耗，减去累计签到和抽奖赠额确定本期档位。低于第二档起点仅获参与奖。</p><div style="overflow:auto"><table><thead><tr><th>起点</th><th>次数</th>' +
         names.map((n) => "<th>" + n + "</th>").join("") +
         "</tr></thead><tbody>" +
         odds +
@@ -223,7 +234,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
         "</p></div>",
     );
   };
-  $("#historyBtn").onclick = () =>
+  $("#records").onclick = () =>
     show(
       "本期记录",
       snapshot.wins
@@ -239,269 +250,163 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
         )
         .join("") || "<p>本期暂无记录</p>",
     );
-  paint();
-  const soundBtn = $("#sound");
-  let ctx,
-    master,
-    enabled = true;
-  try {
-    enabled = localStorage.getItem("rainforest.sound") !== "off";
-  } catch {}
-  function displaySound() {
-    soundBtn.setAttribute("aria-pressed", String(enabled));
-    soundBtn.title = enabled ? "关闭音效" : "开启音效";
-    soundBtn.setAttribute("aria-label", soundBtn.title);
-  }
-  function unlock() {
-    if (!enabled) return;
-    try {
-      if (!ctx) {
-        ctx = new (window.AudioContext || window.webkitAudioContext)();
-        master = ctx.createGain();
-        master.gain.value = 0.78;
-        const limiter = ctx.createDynamicsCompressor();
-        limiter.threshold.value = -13;
-        limiter.knee.value = 8;
-        limiter.ratio.value = 6;
-        limiter.attack.value = 0.003;
-        limiter.release.value = 0.16;
-        master.connect(limiter);
-        limiter.connect(ctx.destination);
-        noiseClip = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
-        const data = noiseClip.getChannelData(0);
-        for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-        resetMix();
+
+  function setupMachine(){
+    const $=id=>root.getElementById(id),ids=['banana','cherry','ape','gem','coin','seven'];
+    let enabled=true,ctx,frame,launch=0,parts=[],W,H,finishTimer;
+    try{enabled=localStorage.getItem('rainforest.sound')!=='off'}catch{}
+    const active=()=>({name:snapshot.rules.name,shape:snapshot.rules.shape||'flower',speed:snapshot.rules.speed||11,html:snapshot.rules.fireworks||''});
+    function isolate(raw){
+      const policy="<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\"><style>body{margin:0;overflow:hidden}</style>";
+      return policy+raw.replace(/<meta\b[^>]*>/gi,'');
+    }
+    const icon=i=>'<svg viewBox="0 0 100 100"><use width="100" height="100" href="#'+ids[i]+'"/></svg>';
+const roll=()=>Math.floor(Math.random()*6);
+function settle(i,k){let s=strips[i];s.innerHTML=icon(roll())+icon(k)+icon(roll());s.style.transform='translateY(-118px)'}
+const strips=[0,1,2,3,4].map(()=>{let d=document.createElement('div');d.className='reel';d.innerHTML='<div class="strip"></div>';$('reels').append(d);return d.firstChild});
+[0,1,2,1,0].forEach((k,i)=>settle(i,k));
+let bulbs=0;
+function bulb(x,y){let b=document.createElement('i');b.className='bulb';b.style.cssText='left:'+x+'px;top:'+y+'px;animation-delay:-'+(bulbs++%5)/5+'s';$('cab').append(b)}
+for(let i=0;i<22;i++)bulb(36+i*25,14);
+for(let i=0;i<12;i++)bulb(591,40+i*28);
+for(let i=0;i<22;i++)bulb(561-i*25,378);
+for(let i=0;i<12;i++)bulb(7,348-i*28);
+const canvas=$('sky'),g=canvas.getContext('2d');
+function size(){if(!eventBox.open)return;W=innerWidth;H=innerHeight;let d=Math.min(devicePixelRatio,2);canvas.width=W*d;canvas.height=H*d;g.setTransform(d,0,0,d,0,0);root.host.style.setProperty('--scale',Math.min((W-16)/840,(H-100)/665,1.12))}
+window.addEventListener('resize',size);
+function unlock(){if(!enabled)return;try{ctx??=new AudioContext();ctx.resume()}catch{}}
+function fx(...args){try{tone(...args)}catch{}}
+function tone(freq,len,vol=.06,end=freq,noise=false){if(!enabled||!ctx||ctx.state!=='running')return;let t=ctx.currentTime,o=noise?ctx.createBufferSource():ctx.createOscillator(),a=ctx.createGain(),f=ctx.createBiquadFilter();if(noise){let b=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*len),ctx.sampleRate),v=b.getChannelData(0);for(let i=0;i<v.length;i++)v[i]=Math.random()*2-1;o.buffer=b}else{o.type='triangle';o.frequency.setValueAtTime(freq,t);o.frequency.exponentialRampToValueAtTime(end,t+len)}f.frequency.value=noise?freq:6500;a.gain.setValueAtTime(vol,t);a.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(f).connect(a).connect(ctx.destination);o.start();o.stop(t+len)}
+function boom(){fx(125,.55,.18,30);fx(1500,.8,.22,0,true);for(let j=0;j<11;j++)setTimeout(()=>{if(!$('layer').hidden)fx(6000,.09,.036,0,true)},80+Math.random()*490)}
+function burst(x,y,big=false){let shape=active().shape;if(shape==='file')return;
+let r=Math.min(W*.23,H*.25)*(big?1.14:.6+Math.random()*.56),hue=shape==='heart'?340:shape==='flower'?33:Math.random()*360;
+for(let j=0;j<138;j++){let t=j/138*Math.PI*2,u=Math.cos(t),v=Math.sin(t),z=.98+Math.random()*.06;
+if(shape==='heart'){u=Math.sin(t)**3;v=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16}
+if(shape==='flower')z*=j%3===0?.54:1+.16*Math.sin(12*t);
+if(shape==='ring')z*=j%2?.62:1;
+if(shape==='star'){let m=j*10/138,k=Math.floor(m),a=k*Math.PI/5-Math.PI/2,b=a+Math.PI/5,p=(1-m+k)*(k%2?.45:1),q=(m-k)*(k%2?1:.45);u=Math.cos(a)*p+Math.cos(b)*q;v=Math.sin(a)*p+Math.sin(b)*q}
+parts.push({x,y,u:u*r*z,v:v*r*z,b:performance.now(),life:1400+Math.random()*900,c:'hsl('+(hue+(shape==='ring'?j*2.6:Math.random()*22))+',100%,'+(62+Math.random()*27)+'%)'})}}
+function paint(now){if(closed||!eventBox.open)return;g.clearRect(0,0,W,H);if(now>launch){burst((Math.random()<.5?.13:.87)*W,(.15+Math.random()*.69)*H);launch=now+(busy?670:1550)}
+g.globalCompositeOperation='lighter';parts=parts.filter(p=>{let t=(now-p.b)/p.life;if(t>=1)return false;t=Math.max(0,t);let q=1-(1-t)**4,x=p.x+p.u*q,y=p.y+p.v*q+84*t*t;g.globalAlpha=(1-t)*(.7+.3*Math.random());g.strokeStyle=p.c;g.lineWidth=2.3;g.beginPath();g.moveTo(x,y);g.lineTo(x-p.u*(.14*(1-t)**5+.009),y-p.v*(.14*(1-t)**5+.009)-5*t);g.stroke();g.fillStyle=p.c;g.fillRect(x-1,y-1,2.8,2.8);return true});g.globalAlpha=1;frame=requestAnimationFrame(paint)}
+function party(sound=true){parts=[];for(let [x,y] of [[.16,.24],[.83,.29],[.09,.71],[.92,.77]])burst(W*x,H*y,true);launch=performance.now()+1000;if(sound)boom()}
+function present(){let a=active();size();$('win').hidden=true;$('hint').textContent='五格凑齐，猴子掏底！';$('title').textContent=a.name;$('title').style.fontSize=Math.max(20,Math.min(49,335/Array.from(a.name).length-3))+'px';$('custom').hidden=reduced()||a.shape!=='file';$('custom').srcdoc=!reduced()&&a.shape==='file'?isolate(a.html):'';if(!reduced()){party();cancelAnimationFrame(frame);frame=requestAnimationFrame(paint)}}
+
+    function soundLabel(){$('sound').textContent=enabled?'声音 开':'静音';$('sound').setAttribute('aria-pressed',String(enabled))}
+    soundLabel();
+    $('sound').onclick=()=>{enabled=!enabled;soundLabel();try{localStorage.setItem('rainforest.sound',enabled?'on':'off')}catch{}
+      if(enabled){unlock();fx(870,.2)}else ctx?.suspend()};
+    const handleLever=$('lever');
+let pullLever=0,dragLever=null,rafLever=0;
+function poseLever(p){
+ pullLever=p;
+ const t=.13+2.62*p,x=47*Math.sin(t),y=-132*Math.cos(t),angle=Math.atan2(x,-y)*180/Math.PI,len=Math.hypot(x,y);
+ $('arm34').setAttribute('transform','rotate('+angle+')');
+ $('bolt34').setAttribute('transform','rotate('+(angle-25)+')');
+ $('shaft34').setAttribute('y',-len);
+ $('shaft34').setAttribute('height',len);
+ $('neck34').setAttribute('transform','translate(0 '+(-len)+')');
+ $('grip34').setAttribute('transform','translate('+x+' '+y+') scale('+(1+.12*Math.sin(t))+')');
+}
+poseLever(0);
+function moveLever(fire,hit){
+ cancelAnimationFrame(rafLever);
+ const from=pullLever,ms=fire?Math.max(75,470*(1-from)):0,start=performance.now();
+ let struck=false;
+ function tick(now){
+ const elapsed=Math.max(0,now-start);
+ if(elapsed<ms){const q=elapsed/ms;poseLever(from+(1-from)*q*q*(3-2*q))}
+ else {
+ if(fire&&!struck){struck=true;poseLever(1);fx(190,.22,.21,52);fx(2400,.085,.16,0,true);hit()}
+ const u=Math.max(0,elapsed-ms-(fire?105:0))/1000;
+ if(u>=.85){poseLever(0);return}
+ poseLever((fire?1:from)*Math.exp(-8*u)*(Math.cos(10*u)+.8*Math.sin(10*u)));
+ }
+ rafLever=requestAnimationFrame(tick)}
+ rafLever=requestAnimationFrame(tick)
+}
+handleLever.onpointerdown=e=>{
+ if(!snapshot?.left||busy||dragLever||e.button!==0)return;
+ e.preventDefault();unlock();cancelAnimationFrame(rafLever);handleLever.setPointerCapture(e.pointerId);
+ dragLever={id:e.pointerId,y:e.clientY,p:pullLever,moved:false};handleLever.classList.add('held')
+};
+handleLever.onpointermove=e=>{
+ const d=dragLever;if(!d||d.id!==e.pointerId)return;
+ const delta=e.clientY-d.y;
+ if(Math.abs(delta)>5)d.moved=true;
+ if(d.moved)poseLever(Math.max(0,Math.min(1,d.p+delta/(handleLever.getBoundingClientRect().height*.79))))
+};
+function releaseLever(e){
+ const d=dragLever;if(!d||d.id!==e.pointerId)return;
+ dragLever=null;handleLever.classList.remove('held');
+ if(e.type==='pointerup'&&(!d.moved||pullLever>=.65)){play()}else moveLever(false)
+}
+handleLever.onpointerup=handleLever.onpointercancel=handleLever.onlostpointercapture=releaseLever;
+handleLever.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)play()}};
+handleLever.onclick=e=>{if(e.detail===0&&!e.pointerType)play()};
+function playPrizeSound(k){
+ const cues=[
+ [[0,1200,1750,.12],[85,1960,1960,.32]],
+ [[0,420,770,.18],[130,580,1040,.18],[280,850,1450,.35]],
+ [[0,1047],[85,1568],[170,1319],[290,2093]],
+ [[0,440],[105,554],[210,659],[315,880],[510,1319],[510,880]],
+ [[0,330],[0,494],[150,660],[245,830],[340,988],[515,1320],[515,660],[770,1661],[770,988]],
+ [[0,262],[0,523],[90,659],[180,784],[270,1047],[360,1319],[450,1568],[640,784],[640,1047],[640,1319],[960,1047],[960,1568],[960,2093]]
+ ][k];
+ const later=(ms,fn)=>setTimeout(()=>{if(eventBox.open&&!busy)fn()},ms);
+ for(const [ms,f,end=f,len=.36+k*.09] of cues)later(ms,()=>{fx(f,len,.13,end);fx(f*2,len*.5,.028,end*2)});
+ if(k===2)later(90,()=>fx(5200,.18,.055,0,true));
+ if(k>=3)later(0,()=>fx(170,.45,.17,48));
+ if(k>=4)later(400,boom);
+ if(k===5){later(850,boom);later(1250,boom)}
+}
+
+    function start(){
+      unlock();$('win').hidden=true;$('cab').classList.add('running');
+      $('hint').textContent='猴子正在清点香蕉…';
+      return new Promise(resolve=>{if(reduced()){poseLever(0);resolve()}else moveLever(true,resolve)});
+    }
+    function reveal(win){
+      const k=win.prize,a=roll(),other=[1,2,3,4,5].map(n=>(a+n)%6);
+      const out=shuffle([[a,...other.slice(0,4)],[a,a,...other.slice(0,3)],[a,a,other[0],other[0],other[1]],[a,a,a,other[0],other[1]],[a,a,a,a,other[0]],[a,a,a,a,a]][k]);
+      function finish(){
+        if(closed)return;
+        $('hint').textContent=names[k]+' · +'+money.format(win.award);
+        finishTimer=setTimeout(()=>{
+          if(closed)return;
+          busy=false;render();$('cab').classList.remove('running');
+          $('win').innerHTML=names[k]+' · '+['香蕉虽少，猴心可不小','这把香蕉，猴子亲自挑的','这把没白爬树','猴子偷偷塞了一把','猴子开始数库存了','快跑，猴子反悔了！'][k]+'<b>+'+fmt(win.award)+'</b><small>已计入余额 · '+(snapshot.left?'还可抽 '+snapshot.left+' 次':'本期机会已用完')+'</small>';
+          $('win').hidden=false;
+          if(!reduced())party(false);
+          playPrizeSound(k);
+        },reduced()?0:1400);
       }
-      if (ctx.state !== "running") ctx.resume().catch(() => {});
-    } catch {}
-  }
-  function hit(freq, end, duration, volume, delay = 0, type = "sine") {
-    if (!enabled || !master) return;
-    try {
-      const start = ctx.currentTime + delay,
-        osc = ctx.createOscillator(),
-        amp = ctx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, start);
-      osc.frequency.exponentialRampToValueAtTime(end, start + duration);
-      amp.gain.setValueAtTime(0.0001, start);
-      amp.gain.exponentialRampToValueAtTime(volume, start + 0.004);
-      amp.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-      osc.connect(amp);
-      amp.connect(bus);
-      osc.start(start);
-      osc.stop(start + duration + 0.01);
-    } catch {}
-  }
-  displaySound();
-  soundBtn.onclick = () => {
-    enabled = !enabled;
-    displaySound();
-    try {
-      localStorage.setItem("rainforest.sound", enabled ? "on" : "off");
-    } catch {}
-    unlock();
-    if (master)
-      master.gain.setTargetAtTime(enabled ? 0.78 : 0, ctx.currentTime, 0.006);
-    if (enabled) hit(790, 890, 0.15, 0.18);
-  };
-  let noiseClip, bus;
-  function resetMix() {
-    if (!master) return;
-    const prev = bus;
-    if (prev) {
-      prev.gain.setTargetAtTime(0, ctx.currentTime, 0.014);
-      setTimeout(() => prev.disconnect(), 130);
+      if(reduced()){out.forEach((v,i)=>settle(i,v));return finish()}
+      let start=performance.now(),total=active().speed*1000,last=0,done=0;
+$('go').textContent='猴子在摇树';$('hint').textContent='树下的让一让，要掉香蕉了！';fx(130,.45,.17,940);
+const tracks=strips.map((s,i)=>{let dur=total*[.51,.59,.68,.79,1][i],brake=i===4?total*.37:total*.24,count=Math.round((dur-brake*.66)/83),first=s.children[1].outerHTML;s.innerHTML=icon(roll())+first+Array.from({length:count-1},()=>icon(roll())).join('')+icon(out[i])+icon(roll());return {s,dur,brake,count,stop:false}});
+function spin(now){if(closed)return;let t=now-start;
+for(let [i,o] of tracks.entries()){if(o.stop)continue;let {dur,brake,count,s}=o,b=dur-brake,v=count/(b+brake/2.6),u=Math.max(0,(dur-t)/brake),pos=t<b?t*v:count-v*brake/2.6*u**2.6;
+s.style.transform='translate3d(0,'+(-118*(1+pos))+'px,0)';
+if(t>=dur){o.stop=true;done++;settle(i,out[i]);s.parentNode.animate?.([{transform:'translateY(-6px)'},{transform:'translateY(5px)'},{transform:'translateY(0)'}],{duration:230});fx(390+i*126,.35,.16);fx(550,.12,.22,0,true);$('hint').textContent=done===4?'最后这格，还在跟猴子讨价还价…':['','第一格落地，接稳了！','两格了，猴子还在使劲！','三格了，别眨眼！'][done];if(done===4)$('go').textContent='再摇两下'}}
+if(t-last>55+Math.max(0,t/total-.64)**2*1800){fx(1350+Math.random()*300,.052,.043,470);fx(3800,.04,.06,0,true);last=t}
+if(done<5)return requestAnimationFrame(spin);
+
+      party(false);finish()}
+      requestAnimationFrame(spin)
     }
-    bus = ctx.createGain();
-    bus.connect(master);
-  }
-  function burst(t, len, hz, vol, q = 1, attack = 0.003, to = hz) {
-    if (!enabled || !bus) return;
-    const at = ctx.currentTime + t;
-    const src = ctx.createBufferSource(),
-      filter = ctx.createBiquadFilter(),
-      env = ctx.createGain();
-    src.buffer = noiseClip;
-    filter.type = "bandpass";
-    filter.Q.value = q;
-    filter.frequency.setValueAtTime(hz, at);
-    filter.frequency.exponentialRampToValueAtTime(to, at + len);
-    env.gain.setValueAtTime(0.0001, at);
-    env.gain.linearRampToValueAtTime(vol, at + attack);
-    env.gain.exponentialRampToValueAtTime(0.0001, at + len);
-    src.connect(filter);
-    filter.connect(env);
-    env.connect(bus);
-    src.start(at, (t * 3.71) % 1);
-    src.stop(at + len + 0.01);
-  }
-  function bell(f, t, v, d = 0.45) {
-    hit(f, f, d, v, t);
-    hit(f * 2.015, f * 2.01, d * 0.6, v * 0.36, t);
-    hit(f * 3.57, f * 3.55, d * 0.23, v * 0.14, t);
-  }
-  function drum(t, v) {
-    hit(168, 48, 0.21, v, t);
-    burst(t, 0.048, 1820, v * 0.48);
-  }
-  function clap(t) {
-    for (let j = 0; j < 3; j++)
-      burst(t + 0.012 * j, 0.063, 1220 + j * 220, 0.29, 0.75);
-    burst(t + 0.032, 0.19, 2300, 0.19);
-  }
-  function spinSound(short) {
-    unlock();
-    if (!enabled || !master) return;
-    resetMix();
-    drum(0, 0.65);
-    burst(0.01, 0.12, 730, 0.65);
-    if (short) return;
-    hit(170, 1150, 0.26, 0.27, 0.03, "triangle");
-    burst(0.02, 0.44, 420, 0.42, 2, 0.095, 4400);
-    for (let i = 0; i < 10; i++) {
-      const t = i * 0.21;
-      if (i % 2) clap(t);
-      else drum(t, 0.5);
-      const bass = [
-        130.81, 196, 164.81, 220, 146.83, 196, 174.61, 220, 196, 246.94,
-      ][i];
-      hit(bass, bass * 0.97, 0.24, 0.36, t, "triangle");
-      burst(t + 0.105, 0.08, 6600, 0.13);
-      const f = [523, 784, 659, 880, 587, 784, 698, 988, 880, 1175][i];
-      bell(f, t + 0.055, 0.105, 0.19);
-      if (i > 4) bell(f * 1.5, t + 0.16, 0.092, 0.14);
+    function stop(){
+      cancelAnimationFrame(frame);cancelAnimationFrame(rafLever);clearTimeout(finishTimer);
+      dragLever=null;handleLever.classList.remove('held');poseLever(0);$('cab').classList.remove('running');
+      $('custom').removeAttribute('srcdoc');parts=[];canvas.width=canvas.height=0;
+      ctx?.close();ctx=undefined;
     }
-    for (let i = 0; i < 81; i++) {
-      const t = 0.09 + i * 0.041;
-      burst(t, 0.038, i % 2 ? 2450 : 1470, 0.21, 1.8);
-      hit(560 + (i % 4) * 62, 174, 0.05, 0.16, t, "triangle");
-    }
-    for (let j = 0; j < 12; j++) {
-      const t = 2.81 + j * 0.052;
-      burst(t, 0.074, 980 + j * 95, 0.12 + j * 0.018);
-      hit(240 + j * 12, 130, 0.08, 0.13 + j * 0.009, t, "triangle");
-    }
+    return {present,start,reveal,stop,isDragging:()=>!!dragLever,destroy(){stop();window.removeEventListener('resize',size)}};
   }
-  function stopSound(i) {
-    drum(0, 0.65);
-    burst(0, 0.145, 850, 0.58);
-    bell([659, 784, 880, 988, 1175][i], 0.025, 0.29, 0.52);
-    hit(290, 87, 0.16, 0.45, 0.015, "triangle");
-  }
-  function firework(t) {
-    hit(540, 1880, 0.45, 0.125, t, "sine");
-    burst(t, 0.43, 850, 0.21, 5, 0.15, 3600);
-    const boom = t + 0.32;
-    hit(128, 39, 0.55, 0.56, boom);
-    burst(boom, 0.86, 200, 0.86, 0.65, 0.006, 82);
-    burst(boom, 0.38, 2100, 0.44, 0.52);
-    for (let i = 0; i < 18; i++) {
-      const at = boom + 0.035 + i * 0.031 + 0.014 * Math.sin(i * 27);
-      burst(at, 0.085, 2700 + ((i * 617) % 3900), 0.22 - i * 0.009, 1.2);
-    }
-  }
-  function celebrate() {
-    const dialog = $("dialog");
-    dialog.classList.add("celebrate");
-    const layer = document.createElement("div");
-    layer.className = "party";
-    layer.setAttribute("aria-hidden", "true");
-    const colors = [
-      "#ff4164",
-      "#ffdf21",
-      "#26eccb",
-      "#ff8b28",
-      "#b784ff",
-      "#52ccff",
-    ];
-    let paper = "";
-    for (let i = 0; i < 84; i++) {
-      const side = i % 2;
-      const x = (side ? -1 : 1) * (((i * 31) % 68) - 33);
-      const y = -12 - ((i * 17) % 29);
-      const delay = 0.32 + (i % 7) * 0.021 + (i >= 42 ? 0.6 : 0);
-      paper +=
-        '<i class="ribbon" style="left:' +
-        side * 100 +
-        "%;--color:" +
-        colors[(i + Math.floor(i / 6)) % 6] +
-        ";--x:" +
-        x +
-        "vw;--y:" +
-        y +
-        "vh;--lag:" +
-        delay +
-        's"></i>';
-    }
-    layer.innerHTML =
-      '<div class="partyEdge">' +
-      paper +
-      '<span class="popper">🎉</span><span class="popper right">🎉</span></div>';
-    dialog.append(layer);
-    dialog.addEventListener(
-      "close",
-      () => {
-        layer.remove();
-        dialog.classList.remove("celebrate");
-      },
-      { once: true },
-    );
-  }
-  function finishSound(win) {
-    if (!enabled || !bus) return;
-    if (win < 3) {
-      for (let j = 0; j < win + 2; j++)
-        bell(660 + j * 170, 0.08 + j * 0.11, 0.32, 0.4);
-      return;
-    }
-    const big = win >= 4;
-    const notes = big
-      ? [523, 784, 1047, 988, 1319, 1175, 1568, 1319, 1568, 2093]
-      : [523, 659, 988, 880, 1047, 1319];
-    notes.forEach((f, i) => {
-      const t = 0.09 + i * 0.106;
-      bell(f, t, 0.21, 0.59);
-      hit(f / 2, f / 2, 0.32, 0.22, t, "triangle");
-      if (i % 2 === 0) drum(t, 0.44);
-    });
-    const last = notes.length * 0.106 + 0.09;
-    for (const f of [262, 392, 523, 659, 784])
-      hit(f, f, 1.08, 0.13, last, "triangle");
-    for (let i = 0; i < (big ? 6 : 3); i++) clap(0.23 + 0.21 * i);
-    firework(0.02);
-    firework(0.62);
-    if (big) firework(1.2);
-    if (win === 5) {
-      firework(1.8);
-      firework(2.4);
-    }
-    for (let j = 0; j < (big ? 38 : 19); j++) {
-      const t = 0.32 + j * 0.048 + 0.019 * Math.sin(j * 73),
-        f = 1050 + ((j * 379) % 1200);
-      burst(t, 0.054, 3900, 0.14);
-      bell(f, t, 0.095, 0.28);
-      hit(f * 0.53, f * 0.51, 0.12, 0.078, t + 0.027);
-    }
-  }
-  function safeFX(fn, ...args) {
-    try {
-      fn(...args);
-    } catch {}
-  }
-  async function play() {
-    if (busy || !snapshot?.left || closed) return;
-    busy = true;
-    revision++;
-    const short = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    btn.disabled =
-      lever.disabled =
-      $("#dismiss").disabled =
-      $("#historyBtn").disabled =
-      $("#rule").disabled =
-        true;
-    btn.textContent = "抽奖中";
-    safeFX(unlock);
+
+  async function play(){
+    if(busy||machine.isDragging()||!snapshot?.left||closed||!eventBox.open)return;
+    busy=true;revision++;render();
+    const pulled=machine.start();
     let win;
     try {
       const turn = snapshot.wins.length + 1;
@@ -528,10 +433,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
     } catch {
       if (!closed) {
         busy = false;
-        $("#dismiss").disabled =
-          $("#historyBtn").disabled =
-          $("#rule").disabled =
-            false;
+        render();
         eventBox.close();
         entry.hidden = true;
         show(
@@ -542,79 +444,11 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
       }
       return;
     }
-    const k = win.prize,
-      out = combo(k);
-    safeFX(spinSound, short);
-    $(".game").classList.add("rolling");
-    lever.classList.add("pull");
-    await Promise.all(
-      strips.map(async (s, i) => {
-        const n = 12 + i * 5;
-        s.innerHTML =
-          tile(current[i]) +
-          Array.from({ length: n - 1 }, () =>
-            tile(Math.floor(Math.random() * 6)),
-          ).join("") +
-          tile(out[i]);
-        try {
-          await s.animate(
-            [
-              { transform: "translateY(0)" },
-              { transform: "translateY(-" + n * 100 + "%)" },
-            ],
-            {
-              duration: short ? 80 : [1200, 1700, 2200, 2700, 3500][i],
-              easing: "cubic-bezier(.25,.44,.2,1)",
-            },
-          ).finished;
-        } catch {}
-        if (!closed && (!short || i === 4)) safeFX(stopSound, i);
-        s.innerHTML = tile(out[i]);
-      }),
-    );
-    if (closed) return;
-    $(".game").classList.remove("rolling");
-    current = out;
-    lever.classList.remove("pull");
-    busy =
-      $("#dismiss").disabled =
-      $("#historyBtn").disabled =
-      $("#rule").disabled =
-        false;
-    render();
-    safeFX(finishSound, k);
-    show(
-      "恭喜获得" + names[k],
-      '<div class="combo">' +
-        out.map(icon).join("") +
-        "</div><p>" +
-        patterns[k] +
-        '</p><div class="amount">+' +
-        fmt(win.award) +
-        "</div><p>已计入余额 · " +
-        (snapshot.left ? "还可抽 " + snapshot.left + " 次" : "本期机会已用完") +
-        "</p>",
-    );
-    if (k > 0) $("dialog").classList.add("flash");
-    if (k === 5) $("dialog").classList.add("jackpot");
-    if (k >= 3) celebrate();
-    if (k >= 2) {
-      const rain = document.createElement("div");
-      rain.className = "rain";
-      rain.innerHTML = Array.from(
-        { length: [0, 0, 8, 18, 32, 54][k] },
-        (_, i) =>
-          '<svg viewBox="0 0 120 120" style="left:' +
-          ((i * 37) % 95) +
-          "%;animation-delay:" +
-          i * 0.045 +
-          's"><use href="#coin"/></svg>',
-      ).join("");
-      $("dialog").append(rain);
-    }
-  }
-  btn.onclick = lever.onclick = () => play();
 
+    await pulled;
+    if(!closed)machine.reveal(win);
+  }
+  btn.onclick=play;
   const admin = document.createElement("dialog");
   admin.id = "manager";
   root.append(admin);
@@ -644,7 +478,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
   function draft() {
     const now = Math.floor(Date.now() / 1000);
     return {
-      name: "",
+      name: "猴山分香蕉大会",
       starts: now,
       ends: now + 86400 * 3,
       popup: "once",
@@ -693,6 +527,11 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
       r.tiers = source.tiers.map((t) => ({ ...t, min: amount(t.min) }));
     }
     $("#editor").innerHTML = `<form id="publish"><h3>发布新一期</h3>
+
+ <div class="grid">
+ <label>全屏烟花<select id="shape"><option value="flower">金色花火</option><option value="heart">爱心花火</option><option value="star">五角星</option><option value="ring">彩虹双环</option><option value="file">自制 HTML 烟花</option></select></label>
+ <label>转动时间<select id="speed"><option value="8">8 秒</option><option value="11">11 秒</option><option value="15">15 秒</option></select></label>
+ <label id="upload" hidden>离线 HTML 动效（仅 CSS 和 SVG，最多 9 KB）<input type="file" id="file" accept=".html,.htm"><span id="fileinfo"></span></label></div>
  <div class="grid"><label>活动名称<input required id="name" maxlength="60" value="${safe(r.name)}"></label>
  <label>开始时间<input type="datetime-local" id="start" required value="${local(r.starts)}"></label>
  <label>结束时间<input type="datetime-local" id="end" required value="${local(r.ends)}"></label>
@@ -705,7 +544,21 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
  </tbody></table></div>
  <p><input type="checkbox" id="leader" ${r.leader_bonus ? "checked" : ""}> 发布时消费第一名达到第二档后保底一等奖，特等奖概率 ${num("jackpot", r.jackpot / 100, 'max="100" step="0.01"')} %</p>
  <p id="cost"></p><button type="submit" class="primary">确认发布</button><button type="button" id="cancel">取消</button></form>`;
+
     $("#popup").value = r.popup;
+    $("#speed").value=source?.speed||11;
+    $("#shape").value=source?.shape||"flower";
+    let fireworks=source?.fireworks||"";
+    $("#fileinfo").textContent=fireworks?"已沿用原活动烟花":"";
+    $("#shape").onchange=()=>$("#upload").hidden=$("#shape").value!=="file";
+    $("#shape").onchange();
+    $("#file").onchange=async e=>{
+      const file=e.target.files[0],label=$("#fileinfo");
+      fireworks="";
+      if(!file||file.size>9216){label.textContent="请选择不超过 9 KB 的文件";return}
+      try{const data=await file.text();if(file!==e.target.files[0])return;fireworks=data;label.textContent="已读取 "+file.name}
+      catch{label.textContent="读取失败，请重新选择"}
+    };
     $("#cancel").onclick = () => $("#editor").replaceChildren();
     const val = (id) => Number($("#" + id).value);
     function collect() {
@@ -726,6 +579,9 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
         starts: Date.parse($("#start").value) / 1000,
         ends: Date.parse($("#end").value) / 1000,
         popup: $("#popup").value,
+        shape: $("#shape").value,
+        speed: +$("#speed").value,
+        fireworks: $("#shape").value==="file"?fireworks:"",
         version: 2,
         prizes,
         tiers,
@@ -740,6 +596,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
       if (currency !== JSON.stringify(money.config()))
         return alert("站点显示单位已变化，请重新打开抽奖管理后再发布");
       const rules = collect();
+      if(rules.shape==="file"&&!rules.fireworks.trim())return alert("请上传烟花 HTML 文件");
       if (
         !rules.name ||
         rules.starts >= rules.ends ||
@@ -898,7 +755,7 @@ window.mountMonkeyLottery = function (api, uid, isRoot, updateQuota, money) {
     clearInterval(timer);
     document.removeEventListener("visibilitychange", refresh);
     window.removeEventListener("lottery:manage", manager);
-    ctx?.close();
+    machine.destroy();
     host.remove();
   };
 };

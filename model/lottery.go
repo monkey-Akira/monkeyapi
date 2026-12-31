@@ -44,6 +44,9 @@ type LotteryTier struct {
 }
 
 type LotteryRules struct {
+	Shape       string        `json:"shape,omitempty"`
+	Speed       int           `json:"speed,omitempty"`
+	Fireworks   string        `json:"fireworks,omitempty"`
 	Name        string        `json:"name"`
 	Starts      int64         `json:"starts"`
 	Ends        int64         `json:"ends"`
@@ -57,6 +60,21 @@ type LotteryRules struct {
 }
 
 func (r LotteryRules) validate() error {
+	switch r.Shape {
+	case "", "flower", "heart", "star", "ring":
+		if r.Fireworks != "" {
+			return errors.New("内置主题不能附带烟花文件")
+		}
+	case "file":
+		if len(r.Fireworks) > 9*1024 || strings.TrimSpace(r.Fireworks) == "" {
+			return errors.New("烟花文件无效")
+		}
+	default:
+		return errors.New("无效烟花主题")
+	}
+	if r.Speed != 0 && r.Speed != 8 && r.Speed != 11 && r.Speed != 15 {
+		return errors.New("无效转动时长")
+	}
 	if strings.TrimSpace(r.Name) == "" || len([]rune(r.Name)) > 60 || r.Ends <= time.Now().Unix() || r.Starts >= r.Ends || r.Starts < 1 {
 		return errors.New("请检查活动名称和起止时间")
 	}
@@ -95,6 +113,9 @@ func PublishLottery(r LotteryRules) error {
 		return err
 	}
 	config, err := common.Marshal(r)
+	if len(config) > 64000 {
+		return errors.New("活动配置过大")
+	}
 	if err != nil {
 		return err
 	}
