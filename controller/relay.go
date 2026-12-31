@@ -1014,6 +1014,8 @@ func decideTaskRetry(c *gin.Context, taskErr *taskdto.TaskError, retryTimes int)
 		stop.Reason = "request_completed"
 	case taskErr.NoRetry:
 		stop.Reason = "task_accepted"
+	case taskErr.Code == taskdto.VideoUploadDeniedCode && taskErr.StatusCode == http.StatusForbidden:
+		stop.Reason = taskdto.VideoUploadDeniedCode
 	case requestplugin.Stopped(taskErr):
 		stop.Reason, stop.Source = "local_rejection", "plugin"
 	case service.ShouldSkipRetryAfterChannelAffinityFailure(c):

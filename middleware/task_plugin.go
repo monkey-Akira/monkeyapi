@@ -1666,6 +1666,11 @@ func RespondTaskPluginError(c *gin.Context, taskErr *dto.TaskError) bool {
 		return false
 	}
 	sanitized := sanitizedTaskPluginError(taskErr.StatusCode, taskErr.Message)
+	if taskErr.Code == dto.VideoUploadDeniedCode && taskErr.StatusCode == http.StatusForbidden {
+		sanitized.Code = dto.VideoUploadDeniedCode
+		sanitized.Message = "参考素材上传授权被拒绝（HTTP 403），本次尝试未提交视频生成"
+		sanitized.Retryable = false
+	}
 	if requestplugin.Stopped(taskErr) {
 		// A request plugin's stop keeps its code and message, as on chat
 		// routes.

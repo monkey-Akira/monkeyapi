@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -43,6 +44,10 @@ func videoUploadEnabled(id int, channelBase string) bool {
 			return true
 		}
 	}
+	return videoUploadListed(id)
+}
+
+func videoUploadListed(id int) bool {
 	for _, item := range strings.Split(os.Getenv("VIDEO_AUTO_UPLOAD_CHANNELS"), ",") {
 		if strings.TrimSpace(item) == strconv.Itoa(id) {
 			return true
@@ -114,6 +119,53 @@ var videoUploadClient = &http.Client{
 	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 }
 
+var uploadTraceID = regexp.MustCompile(`^[a-fA-F0-9]{12,40}(-[A-Z]{3})?$|^[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}$`)
+
+// Keep upstream metadata out of Error(), which can be returned to clients.
+type UploadAuthorizationDenied struct {
+	Kind, Code, Ray, RequestID string
+}
+
+func (*UploadAuthorizationDenied) Error() string {
+	return "video upload authorization returned HTTP 403"
+}
+
+func uploadDenial(resp *http.Response) *UploadAuthorizationDenied {
+	d := &UploadAuthorizationDenied{Kind: "unknown"}
+	for name, dst := range map[string]*string{"CF-Ray": &d.Ray, "X-Request-ID": &d.RequestID} {
+		if v := resp.Header.Get(name); uploadTraceID.MatchString(v) {
+			*dst = v
+		}
+	}
+	if resp.Header.Get("CF-Mitigated") == "challenge" {
+		d.Kind = "challenge"
+		return d
+	}
+	switch strings.ToLower(strings.TrimSpace(strings.SplitN(resp.Header.Get("Content-Type"), ";", 2)[0])) {
+	case "text/html":
+		d.Kind = "html"
+	case "application/json", "application/problem+json":
+		d.Kind = "json"
+		var data struct {
+			Code  string
+			Error struct{ Code string }
+		}
+		raw, err := io.ReadAll(io.LimitReader(resp.Body, 8193))
+		if err == nil && len(raw) <= 8192 && common.Unmarshal(raw, &data) == nil {
+			for _, code := range []string{data.Error.Code, data.Code} {
+				switch strings.ToUpper(code) {
+				case "FORBIDDEN", "ACCESS_DENIED", "PERMISSION_DENIED", "INVALID_API_KEY",
+					"INSUFFICIENT_PERMISSIONS", "IP_NOT_ALLOWED", "RATE_LIMIT_EXCEEDED",
+					"VIDEO_UPLOAD_DISABLED", "INSUFFICIENT_QUOTA", "ACCOUNT_DISABLED":
+					d.Code = strings.ToUpper(code)
+					return d
+				}
+			}
+		}
+	}
+	return d
+}
+
 func videoUploadResponse(client *http.Client, req *http.Request, stage string) ([]byte, error) {
 	resp, err := client.Do(req)
 	if err != nil {
@@ -121,6 +173,9 @@ func videoUploadResponse(client *http.Client, req *http.Request, stage string) (
 		return nil, fmt.Errorf("video %s connection failed or timed out", stage)
 	}
 	defer resp.Body.Close()
+	if stage == "upload authorization" && resp.StatusCode == http.StatusForbidden {
+		return nil, uploadDenial(resp)
+	}
 	if resp.StatusCode/100 != 2 {
 		return nil, fmt.Errorf("video %s returned HTTP %d", stage, resp.StatusCode)
 	}
@@ -256,15 +311,28 @@ func (a *TaskAdaptor) buildUploadedVideoRequest(c *gin.Context, info *relaycommo
 		return nil, errors.New("cannot read video reference form")
 	}
 	defer form.RemoveAll()
+	// Distinguish previously enabled channels from those added by /mv-files.
+	source := "marker_only"
+	if videoUploadListed(info.GetChannelID()) {
+		source = "channel_list"
+	}
+	logger.LogInfo(c, common.LogText("video upload start channel=%d attempt=%d source=%s active_tasks=%d queue_ms=%d",
+		info.GetChannelID(), info.RetryIndex+1, source, len(videoUploads), queued))
 	body, err := prepareVideoUpload(ctx, videoUploadClient, d, form, target, model, auth)
 	if err != nil {
+		var denied *UploadAuthorizationDenied
+		if errors.As(err, &denied) {
+			logger.LogWarn(c, common.LogText("video upload authorization HTTP 403 channel=%d attempt=%d source=%s elapsed_ms=%d queue_ms=%d kind=%s code=%s cf_ray=%s upstream_request_id=%s",
+				info.GetChannelID(), info.RetryIndex+1, source, time.Since(started).Milliseconds(), queued, denied.Kind, denied.Code, denied.Ray, denied.RequestID))
+			return nil, err
+		}
 		if ctx.Err() != nil {
 			err = fmt.Errorf("video upload stopped: %v: %w", err, ctx.Err())
 		}
 		logger.LogWarn(c, common.LogText("video upload failed after %d ms (queue %d ms): %v", time.Since(started).Milliseconds(), queued, err))
 		return nil, err
 	}
-	logger.LogInfo(c, common.LogText("video upload completed in %d ms (queue %d ms)", time.Since(started).Milliseconds(), queued))
+	logger.LogInfo(c, common.LogText("video upload completed in %d ms (queue %d ms) channel=%d attempt=%d source=%s", time.Since(started).Milliseconds(), queued, info.GetChannelID(), info.RetryIndex+1, source))
 	a.multipartContentType = ""
 	return bytes.NewReader(body), nil
 }

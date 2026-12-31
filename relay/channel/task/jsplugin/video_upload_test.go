@@ -22,6 +22,31 @@ func (f uploadRoundTrip) RoundTrip(r *http.Request) (*http.Response, error) {
 	return f(r)
 }
 
+func TestUploadAuthorizationDenied(t *testing.T) {
+	client := &http.Client{Transport: uploadRoundTrip(func(r *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusForbidden,
+			Header: http.Header{
+				"Content-Type": {"application/json; charset=utf-8"},
+				"Cf-Ray":       {"0123456789abcdef-HKG"},
+				"X-Request-Id": {"private?signature=hidden"},
+			},
+			Body: io.NopCloser(strings.NewReader(`{"error":{"code":"permission_denied","message":"private"}}`)),
+		}, nil
+	})}
+	_, err := requestUploadSlots(context.Background(), client, "https://example.org/v1/videos", "Bearer mock", []videoFile{{Name: "media-1.png"}})
+	var denied *UploadAuthorizationDenied
+	require.ErrorAs(t, err, &denied)
+	assert.Equal(t, "PERMISSION_DENIED", denied.Code)
+	assert.Equal(t, "0123456789abcdef-HKG", denied.Ray)
+	assert.Empty(t, denied.RequestID)
+	assert.EqualError(t, err, "video upload authorization returned HTTP 403")
+	req, err := http.NewRequest(http.MethodPut, "https://example.org/file", nil)
+	require.NoError(t, err)
+	_, err = videoUploadResponse(client, req, "file upload")
+	assert.EqualError(t, err, "video file upload returned HTTP 403")
+}
+
 func TestVideoUploadTarget(t *testing.T) {
 	const base = "https://example.org/root/v1/videos"
 	d := requestDescriptor{URL: base + "/with-references/team%2Fmodel", Method: "POST", BodyType: "multipart"}

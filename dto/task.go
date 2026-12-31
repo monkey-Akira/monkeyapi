@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 )
 
+const VideoUploadDeniedCode = "video_upload_authorization_denied"
+
 type TaskError struct {
 	// NoRetry prevents duplicate upstream work after a response has been accepted.
 	NoRetry    bool   `json:"-"`
